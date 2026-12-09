@@ -501,6 +501,8 @@ void tools_jump_grep_line(Buffer *b);
 void tools_lint_buffer(Buffer *b);
 void tools_next_diag(Buffer *b, int dir);
 void tools_format_buffer(Buffer *b);
+void tools_clipboard_copy(const char *s, size_t len);
+char *tools_clipboard_paste(void);
 
 /* autocomplete.c */
 void ac_refresh(Buffer *b, int force);

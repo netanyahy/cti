@@ -566,6 +566,7 @@ void buf_delete_line(Buffer *b, int row) {
         memcpy(E.clipboard, ln->chars, (size_t)ln->size);
         E.clipboard[ln->size] = '\n';
         E.clipboard[ln->size + 1] = '\0';
+        tools_clipboard_copy(E.clipboard, (size_t)ln->size + 1);
     }
 
     if (b->num_lines == 1) {
@@ -617,6 +618,9 @@ void buf_delete_range(Buffer *b, int sr, int sc, int er, int ec, int copy_to_cli
         ab_append(&clip, "\0", 1);
         free(E.clipboard);
         E.clipboard = clip.b;
+        if (E.clipboard && E.clipboard[0]) {
+            tools_clipboard_copy(E.clipboard, strlen(E.clipboard));
+        }
     }
 
     if (sr == er) {

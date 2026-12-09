@@ -147,6 +147,9 @@ static void yank_range_to_clip(Buffer *b, int sr, int sc, int er, int ec) {
     ab_append(&ab, "\0", 1);
     free(E.clipboard);
     E.clipboard = ab.b;
+    if (E.clipboard && E.clipboard[0]) {
+        tools_clipboard_copy(E.clipboard, strlen(E.clipboard));
+    }
 }
 
 static void yank_lines_to_clip(Buffer *b, int start_row, int cnt) {
@@ -161,6 +164,9 @@ static void yank_lines_to_clip(Buffer *b, int start_row, int cnt) {
     ab_append(&ab, "\0", 1);
     free(E.clipboard);
     E.clipboard = ab.b;
+    if (E.clipboard && E.clipboard[0]) {
+        tools_clipboard_copy(E.clipboard, strlen(E.clipboard));
+    }
     editor_set_status("%d line(s) yanked", end_row - start_row + 1);
 }
 
@@ -285,6 +291,13 @@ static int find_text_object(Buffer *b, char mod, int obj,
 }
 
 static void paste_clipboard(Buffer *b) {
+    char *sys_clip = tools_clipboard_paste();
+    if (sys_clip && sys_clip[0]) {
+        free(E.clipboard);
+        E.clipboard = sys_clip;
+    } else {
+        free(sys_clip);
+    }
     if (!E.clipboard || !E.clipboard[0]) return;
     size_t len = strlen(E.clipboard);
     if (E.clipboard[len - 1] == '\n') {
@@ -718,6 +731,10 @@ static void handle_visual_key(int key, const char *ubuf) {
         if (key == 'c') {
             tools_toggle_comment(b, sy, ey);
             E.mode = MODE_NORMAL;
+        } else if (key == 'g') {
+            b->cy = 0;
+            b->cx = 0;
+            clamp_cursor(b);
         }
         return;
     }
@@ -760,9 +777,27 @@ static void handle_visual_key(int key, const char *ubuf) {
         case 'K':
             tools_move_lines(b, sy, ey, -1);
             break;
+        case CTRL_KEY('a'):
+            b->vis_sy = 0;
+            b->vis_sx = 0;
+            b->cy = b->num_lines > 0 ? b->num_lines - 1 : 0;
+            b->cx = (b->num_lines > 0 && b->lines[b->cy].size > 0)
+                        ? utf8_prev_idx(b->lines[b->cy].chars, b->lines[b->cy].size)
+                        : 0;
+            clamp_cursor(b);
+            editor_set_status("All selected (y: yank, d: delete)");
+            break;
+        case 'G':
+            b->cy = b->num_lines > 0 ? b->num_lines - 1 : 0;
+            b->cx = (b->num_lines > 0 && b->lines[b->cy].size > 0)
+                        ? utf8_prev_idx(b->lines[b->cy].chars, b->lines[b->cy].size)
+                        : 0;
+            clamp_cursor(b);
+            break;
         case 'h': case 'j': case 'k': case 'l':
         case KEY_ARROW_LEFT: case KEY_ARROW_DOWN: case KEY_ARROW_UP: case KEY_ARROW_RIGHT:
-        case '0': case '$':
+        case '0': case '$': case KEY_HOME: case KEY_END:
+        case KEY_PAGE_UP: case KEY_PAGE_DOWN:
             move_cursor(b, key);
             break;
         case 'w':

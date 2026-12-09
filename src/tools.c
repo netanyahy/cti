@@ -2,11 +2,150 @@
 
 #include <ctype.h>
 #include <dirent.h>
+#include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
+
+static void osc52_copy(const char *s, size_t len) {
+    if (!s || len == 0 || len > 131072) return;
+    static const char b64[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    Abuf ab = {NULL, 0, 0};
+    ab_append_str(&ab, "\x1b]52;c;");
+    size_t i = 0;
+    while (i < len) {
+        size_t nbytes = len - i;
+        if (nbytes > 3) nbytes = 3;
+        unsigned int a = (unsigned char)s[i++];
+        unsigned int b = (nbytes > 1) ? (unsigned char)s[i++] : 0;
+        unsigned int c = (nbytes > 2) ? (unsigned char)s[i++] : 0;
+        unsigned int triple = (a << 16) | (b << 8) | c;
+        char out[4];
+        out[0] = b64[(triple >> 18) & 0x3F];
+        out[1] = b64[(triple >> 12) & 0x3F];
+        out[2] = (nbytes > 1) ? b64[(triple >> 6) & 0x3F] : '=';
+        out[3] = (nbytes > 2) ? b64[triple & 0x3F] : '=';
+        ab_append(&ab, out, 4);
+    }
+    ab_append_str(&ab, "\x07");
+    ssize_t unused = write(STDOUT_FILENO, ab.b, (size_t)ab.len);
+    (void)unused;
+    ab_free(&ab);
+}
+
+void tools_clipboard_copy(const char *s, size_t len) {
+    if (!s || len == 0) return;
+
+    /* OSC 52 works directly through modern terminals (foot, kitty, alacritty, etc.),
+     * including under sudo or ssh where WAYLAND_DISPLAY/DISPLAY are stripped. */
+    osc52_copy(s, len);
+
+    int has_wl = (getenv("WAYLAND_DISPLAY") != NULL);
+    int has_x11 = (getenv("DISPLAY") != NULL);
+    if (!has_wl && !has_x11) return;
+
+    int pfd[2];
+    if (pipe(pfd) != 0) return;
+
+    pid_t pid1 = fork();
+    if (pid1 < 0) {
+        close(pfd[0]);
+        close(pfd[1]);
+        return;
+    }
+    if (pid1 == 0) {
+        pid_t pid2 = fork();
+        if (pid2 == 0) {
+            close(pfd[1]);
+            dup2(pfd[0], STDIN_FILENO);
+            close(pfd[0]);
+            int devnull = open("/dev/null", O_WRONLY);
+            if (devnull >= 0) {
+                dup2(devnull, STDOUT_FILENO);
+                dup2(devnull, STDERR_FILENO);
+                close(devnull);
+            }
+            if (has_wl) {
+                execlp("wl-copy", "wl-copy", (char *)NULL);
+            }
+            if (has_x11) {
+                execlp("xclip", "xclip", "-selection", "clipboard", (char *)NULL);
+                execlp("xsel", "xsel", "--clipboard", "--input", (char *)NULL);
+            }
+            _exit(127);
+        }
+        _exit(0);
+    }
+
+    close(pfd[0]);
+    signal(SIGPIPE, SIG_IGN);
+    size_t off = 0;
+    while (off < len) {
+        ssize_t n = write(pfd[1], s + off, len - off);
+        if (n <= 0) break;
+        off += (size_t)n;
+    }
+    close(pfd[1]);
+    waitpid(pid1, NULL, 0);
+}
+
+char *tools_clipboard_paste(void) {
+    int has_wl = (getenv("WAYLAND_DISPLAY") != NULL);
+    int has_x11 = (getenv("DISPLAY") != NULL);
+    if (!has_wl && !has_x11) return NULL;
+
+    int pfd[2];
+    if (pipe(pfd) != 0) return NULL;
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        close(pfd[0]);
+        close(pfd[1]);
+        return NULL;
+    }
+    if (pid == 0) {
+        close(pfd[0]);
+        dup2(pfd[1], STDOUT_FILENO);
+        close(pfd[1]);
+        int devnull = open("/dev/null", O_RDWR);
+        if (devnull >= 0) {
+            dup2(devnull, STDIN_FILENO);
+            dup2(devnull, STDERR_FILENO);
+            close(devnull);
+        }
+        if (has_wl) {
+            execlp("wl-paste", "wl-paste", "--no-newline", (char *)NULL);
+        }
+        if (has_x11) {
+            execlp("xclip", "xclip", "-o", "-selection", "clipboard", (char *)NULL);
+            execlp("xsel", "xsel", "--clipboard", "--output", (char *)NULL);
+        }
+        _exit(127);
+    }
+
+    close(pfd[1]);
+    Abuf ab = {NULL, 0, 0};
+    char buf[4096];
+    ssize_t n;
+    while ((n = read(pfd[0], buf, sizeof(buf))) > 0) {
+        if (ab.len + n > 2 * 1024 * 1024) break;
+        ab_append(&ab, buf, (int)n);
+    }
+    close(pfd[0]);
+    int st = 0;
+    waitpid(pid, &st, 0);
+    if (!WIFEXITED(st) || WEXITSTATUS(st) != 0 || ab.len == 0) {
+        ab_free(&ab);
+        return NULL;
+    }
+    ab_append(&ab, "\0", 1);
+    return ab.b;
+}
 
 void tools_clear_output(const char *title) {
     E.output_len = 0;
