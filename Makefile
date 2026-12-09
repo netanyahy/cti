@@ -5,7 +5,7 @@ DATADIR ?= $(PREFIX)/share/cti
 SYSCONFDIR ?= $(PREFIX)/etc
 
 CFLAGS ?= -O2 -Wall -Wextra
-CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -DSYSCONFDIR='"$(SYSCONFDIR)"' -DDATADIR='"$(DATADIR)"'
+CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -D__BSD_VISIBLE=1 -DSYSCONFDIR='"$(SYSCONFDIR)"' -DDATADIR='"$(DATADIR)"'
 LDFLAGS ?=
 
 TARGET = cti
@@ -21,7 +21,11 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) $(OBJS) -o $@ $(LDFLAGS)
 
-src/%.o: src/%.c src/state.h
+.SUFFIXES: .c .o
+
+$(OBJS): src/state.h
+
+.c.o:
 	$(CC) -std=c11 $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
 clean:
