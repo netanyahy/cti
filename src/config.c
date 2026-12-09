@@ -257,7 +257,7 @@ void config_init_defaults(Config *cfg) {
     cfg->line_numbers = 1;
     cfg->relative_numbers = 0;
     cfg->cursorline = 1;
-    cfg->colorcolumn = 100;
+    cfg->colorcolumn = 0;
     cfg->nerd_icons = 1;
     cfg->tab_size = 4;
     cfg->expand_tab = 1;
@@ -406,7 +406,7 @@ static void copy_preset_if_missing(const char *user_path) {
             fprintf(dst,
                     "# catingiran (cti) configuration\n"
                     "theme = charcoal\nline_numbers = true\ncursorline = true\n"
-                    "colorcolumn = 100\ntab_size = 4\nexpand_tab = true\n"
+                    "colorcolumn = 0\ntab_size = 4\nexpand_tab = true\n"
                     "auto_pairs = true\nhighlight_current_word = true\n"
                     "trailing_whitespace = true\nignore_case = true\nsmart_case = true\n"
                     "hl_search = true\nmouse = true\nsidebar_open = true\n"

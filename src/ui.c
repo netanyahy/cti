@@ -341,7 +341,7 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
             trail_start--;
         }
     }
-    int cc_vcol = E.cfg.colorcolumn > 0 ? (E.cfg.colorcolumn - 1) : -1;
+    int cc_vcol = (E.cfg.colorcolumn > 0 && !E.theme.bg.trans) ? (E.cfg.colorcolumn - 1) : -1;
     Color cc_bg = shade_bg(line_bg, 12);
     Color cw_bg = shade_bg(line_bg, 22);
     Color trail_bg = ((int)line_bg.r + line_bg.g + line_bg.b > 384)

@@ -39,7 +39,7 @@ Open your config directly inside the editor with **`:conf`**, and apply edits wi
 | `line_numbers` | `true` | Show gutter line numbers |
 | `relative_numbers` | `false` | Hybrid relative line numbers around cursor |
 | `cursorline` | `true` | Highlight active cursor line |
-| `colorcolumn` | `100` | Vertical ruler column (`0` disables) |
+| `colorcolumn` | `0` | Vertical ruler column (`0` disables) |
 | `nerd_icons` | `true` | Nerd Font file/folder icons (`false` for plain ASCII/Unicode) |
 
 ### Indentation & Editing
