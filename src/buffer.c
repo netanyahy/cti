@@ -2,9 +2,13 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 int utf8_char_len(unsigned char c) {
     if (c < 0x80) return 1;
@@ -143,6 +147,205 @@ static void undo_push(Buffer *b, UndoKind kind, int row, int col, const char *te
     undo_push_act(b, u);
 }
 
+/* --- Persistent Undo (~/.local/state/catingiran/undo/<hash>.undo) --- */
+
+static uint64_t fnv1a_update(uint64_t h, const void *data, size_t len) {
+    const unsigned char *p = (const unsigned char *)data;
+    for (size_t i = 0; i < len; i++) {
+        h ^= (uint64_t)p[i];
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+static uint64_t buf_content_hash(const Buffer *b) {
+    uint64_t h = 14695981039346656037ULL;
+    for (int i = 0; i < b->num_lines; i++) {
+        if (b->lines[i].size > 0) {
+            h = fnv1a_update(h, b->lines[i].chars, (size_t)b->lines[i].size);
+        }
+        unsigned char nl = '\n';
+        h = fnv1a_update(h, &nl, 1);
+    }
+    return h;
+}
+
+static void mkdir_p_path(const char *path) {
+    char tmp[1024];
+    snprintf(tmp, sizeof(tmp), "%s", path);
+    size_t len = strlen(tmp);
+    if (len == 0) return;
+    for (size_t i = 1; i < len; i++) {
+        if (tmp[i] == '/') {
+            tmp[i] = '\0';
+            mkdir(tmp, 0700);
+            tmp[i] = '/';
+        }
+    }
+    mkdir(tmp, 0700);
+}
+
+static int undo_get_path(const char *filename, char *out, size_t out_sz) {
+    if (!filename || !filename[0]) return 0;
+
+    char abs_path[PATH_MAX];
+    char full_path[PATH_MAX * 2];
+    const char *path_for_hash = abs_path;
+    if (!realpath(filename, abs_path)) {
+        if (filename[0] == '/') {
+            path_for_hash = filename;
+        } else {
+            char cwd[PATH_MAX];
+            if (!getcwd(cwd, sizeof(cwd))) return 0;
+            snprintf(full_path, sizeof(full_path), "%s/%s", cwd, filename);
+            path_for_hash = full_path;
+        }
+    }
+
+    char dir[1024];
+    const char *xdg_state = getenv("XDG_STATE_HOME");
+    const char *home = getenv("HOME");
+    if (xdg_state && xdg_state[0]) {
+        snprintf(dir, sizeof(dir), "%s/catingiran/undo", xdg_state);
+    } else if (home && home[0]) {
+        snprintf(dir, sizeof(dir), "%s/.local/state/catingiran/undo", home);
+    } else {
+        return 0;
+    }
+
+    mkdir_p_path(dir);
+
+    uint64_t phash = fnv1a_update(14695981039346656037ULL, path_for_hash, strlen(path_for_hash));
+    snprintf(out, out_sz, "%s/%016llx.undo", dir, (unsigned long long)phash);
+    return 1;
+}
+
+typedef struct {
+    char magic[4];
+    uint32_t version;
+    uint64_t content_hash;
+    int32_t saved_cy;
+    int32_t saved_cx;
+    int32_t undo_len;
+    int32_t redo_len;
+} UndoFileHeader;
+
+static int write_undo_rec(FILE *fp, const UndoAction *u) {
+    int32_t meta[4] = {(int32_t)u->kind, (int32_t)u->row, (int32_t)u->col, (int32_t)u->len};
+    if (fwrite(meta, sizeof(int32_t), 4, fp) != 4) return 0;
+    if (u->len > 0 && u->text) {
+        if (fwrite(u->text, 1, (size_t)u->len, fp) != (size_t)u->len) return 0;
+    }
+    return 1;
+}
+
+static int read_undo_rec(FILE *fp, UndoAction *u) {
+    int32_t meta[4];
+    if (fread(meta, sizeof(int32_t), 4, fp) != 4) return 0;
+    if (meta[0] < UNDO_INS_STR || meta[0] > UNDO_INS_LINE) return 0;
+    if (meta[3] < 0 || meta[3] > 10 * 1024 * 1024) return 0;
+    u->kind = (UndoKind)meta[0];
+    u->row = (int)meta[1];
+    u->col = (int)meta[2];
+    u->len = (int)meta[3];
+    u->text = NULL;
+    if (u->len > 0) {
+        u->text = malloc((size_t)u->len + 1);
+        if (!u->text) return 0;
+        if (fread(u->text, 1, (size_t)u->len, fp) != (size_t)u->len) {
+            free(u->text);
+            u->text = NULL;
+            return 0;
+        }
+        u->text[u->len] = '\0';
+    }
+    return 1;
+}
+
+void buf_undo_save(const Buffer *b) {
+    if (!E.cfg.persistent_undo || !b || !b->filename || b->readonly || b->dirty) return;
+    if (b->undo_len == 0 && b->redo_len == 0 && b->cy == 0 && b->cx == 0) return;
+
+    char upath[1200];
+    if (!undo_get_path(b->filename, upath, sizeof(upath))) return;
+
+    char tmppath[1216];
+    snprintf(tmppath, sizeof(tmppath), "%s.tmp", upath);
+    FILE *fp = fopen(tmppath, "wb");
+    if (!fp) return;
+
+    UndoFileHeader hdr;
+    memcpy(hdr.magic, "CTIU", 4);
+    hdr.version = 1;
+    hdr.content_hash = buf_content_hash(b);
+    hdr.saved_cy = (int32_t)b->cy;
+    hdr.saved_cx = (int32_t)b->cx;
+    hdr.undo_len = (int32_t)b->undo_len;
+    hdr.redo_len = (int32_t)b->redo_len;
+
+    int ok = (fwrite(&hdr, sizeof(hdr), 1, fp) == 1);
+    for (int i = 0; ok && i < b->undo_len; i++) ok = write_undo_rec(fp, &b->undo[i]);
+    for (int i = 0; ok && i < b->redo_len; i++) ok = write_undo_rec(fp, &b->redo[i]);
+
+    if (fclose(fp) != 0) ok = 0;
+    if (ok) {
+        rename(tmppath, upath);
+    } else {
+        remove(tmppath);
+    }
+}
+
+void buf_undo_load(Buffer *b) {
+    if (!E.cfg.persistent_undo || !b || !b->filename || b->readonly) return;
+
+    char upath[1200];
+    if (!undo_get_path(b->filename, upath, sizeof(upath))) return;
+
+    FILE *fp = fopen(upath, "rb");
+    if (!fp) return;
+
+    UndoFileHeader hdr;
+    if (fread(&hdr, sizeof(hdr), 1, fp) != 1 ||
+        memcmp(hdr.magic, "CTIU", 4) != 0 ||
+        hdr.version != 1 ||
+        hdr.undo_len < 0 || hdr.undo_len > 10000 ||
+        hdr.redo_len < 0 || hdr.redo_len > 10000) {
+        fclose(fp);
+        return;
+    }
+
+    /* Only restore undo history if the file was not modified externally */
+    if (hdr.content_hash != buf_content_hash(b)) {
+        fclose(fp);
+        return;
+    }
+
+    for (int i = 0; i < hdr.undo_len; i++) {
+        UndoAction u;
+        if (!read_undo_rec(fp, &u)) {
+            fclose(fp);
+            return;
+        }
+        undo_push_act(b, u);
+    }
+    for (int i = 0; i < hdr.redo_len; i++) {
+        UndoAction u;
+        if (!read_undo_rec(fp, &u)) {
+            fclose(fp);
+            return;
+        }
+        redo_push_act(b, u);
+    }
+    fclose(fp);
+
+    /* Restore last cursor position safely */
+    if (hdr.saved_cy >= 0 && hdr.saved_cy < b->num_lines) {
+        b->cy = (int)hdr.saved_cy;
+        int max_cx = b->lines[b->cy].size;
+        b->cx = (hdr.saved_cx >= 0 && hdr.saved_cx <= max_cx) ? (int)hdr.saved_cx : max_cx;
+    }
+}
+
 static void buf_raw_insert_line(Buffer *b, int at, const char *s, int len) {
     if (at < 0 || at > b->num_lines) return;
     buf_ensure_lines(b, b->num_lines + 1);
@@ -279,6 +482,7 @@ int buf_open(const char *filename) {
 
     syntax_update_all(b);
     b->dirty = 0;
+    if (b->filename) buf_undo_load(b);
     E.cur_buf = slot;
     if (b->filename) lsp_on_buf_open(slot);
     return slot;
@@ -380,6 +584,7 @@ int buf_save(Buffer *b, const char *new_name) {
     }
 
     b->dirty = 0;
+    buf_undo_save(b);
     editor_set_status("\"%s\" %dL, %zuB written", b->filename, b->num_lines, total_bytes);
     tree_refresh();
     int idx = buf_find_idx(b);
@@ -399,6 +604,7 @@ void buf_close(int idx, int force) {
         return;
     }
 
+    buf_undo_save(&E.buffers[idx]);
     buf_free(&E.buffers[idx]);
     if (E.num_buffers == 1) {
         buf_init_empty(&E.buffers[0]);
@@ -900,6 +1106,62 @@ int buf_replace_all(Buffer *b, const char *old_s, const char *new_s, int cur_lin
     return count;
 }
 
+void buf_count_matches(Buffer *b, const char *query, int cur_row, int cur_col,
+                       int *idx_out, int *total_out) {
+    int total = 0, idx = 0;
+    if (query && query[0] && b && b->num_lines > 0) {
+        int qlen = (int)strlen(query);
+        int ci = use_case_insensitive(query);
+        for (int r = 0; r < b->num_lines; r++) {
+            Line *ln = &b->lines[r];
+            if (ln->size < qlen) continue;
+            for (int c = 0; c <= ln->size - qlen; c++) {
+                if (match_at(ln->chars + c, query, qlen, ci)) {
+                    total++;
+                    if (r == cur_row && c == cur_col) idx = total;
+                    c += qlen - 1;
+                }
+            }
+        }
+    }
+    if (idx_out) *idx_out = idx;
+    if (total_out) *total_out = total;
+}
+
+int buf_find_inc(Buffer *b, const char *query, int from_row, int from_col) {
+    if (!query || !query[0] || !b || b->num_lines == 0) {
+        E.search_match_idx = 0;
+        E.search_match_total = 0;
+        return 0;
+    }
+
+    int qlen = (int)strlen(query);
+    int ci = use_case_insensitive(query);
+    int start_row = (from_row >= 0 && from_row < b->num_lines) ? from_row : 0;
+    int start_col = from_col >= 0 ? from_col : 0;
+
+    for (int step = 0; step <= b->num_lines; step++) {
+        int r = (start_row + step) % b->num_lines;
+        Line *ln = &b->lines[r];
+        if (ln->size < qlen) continue;
+        int c0 = (step == 0) ? start_col : 0;
+        if (c0 > ln->size - qlen) continue;
+        for (int c = c0; c <= ln->size - qlen; c++) {
+            if (match_at(ln->chars + c, query, qlen, ci)) {
+                b->cy = r;
+                b->cx = c;
+                E.search_match_row = r;
+                E.search_match_col = c;
+                buf_count_matches(b, query, r, c, &E.search_match_idx, &E.search_match_total);
+                return 1;
+            }
+        }
+    }
+    E.search_match_idx = 0;
+    E.search_match_total = 0;
+    return 0;
+}
+
 void buf_find(Buffer *b, const char *query, int dir) {
     if (!query || !query[0] || b->num_lines == 0) return;
 
@@ -921,6 +1183,10 @@ void buf_find(Buffer *b, const char *query, int dir) {
                     b->cx = c;
                     E.search_match_row = r;
                     E.search_match_col = c;
+                    buf_count_matches(b, query, r, c, &E.search_match_idx, &E.search_match_total);
+                    if (E.search_match_total > 0) {
+                        editor_set_status("/%s  [%d/%d]", query, E.search_match_idx, E.search_match_total);
+                    }
                     return;
                 }
             }
@@ -933,10 +1199,16 @@ void buf_find(Buffer *b, const char *query, int dir) {
                     b->cx = c;
                     E.search_match_row = r;
                     E.search_match_col = c;
+                    buf_count_matches(b, query, r, c, &E.search_match_idx, &E.search_match_total);
+                    if (E.search_match_total > 0) {
+                        editor_set_status("/%s  [%d/%d]", query, E.search_match_idx, E.search_match_total);
+                    }
                     return;
                 }
             }
         }
     }
+    E.search_match_idx = 0;
+    E.search_match_total = 0;
     editor_set_status("Pattern not found: %s", query);
 }

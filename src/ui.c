@@ -518,6 +518,22 @@ static void draw_cmdline(Abuf *ab) {
     } else if (E.mode == MODE_SEARCH) {
         ab_append_str(ab, "/");
         drawn = 1 + ab_append_utf8_cols(ab, E.search_buf, E.search_len, E.screen_cols - 1);
+        if (E.search_len > 0) {
+            char badge[48];
+            if (E.search_match_total > 0) {
+                snprintf(badge, sizeof(badge), "  [%d/%d] (Up/Down: next)",
+                         E.search_match_idx, E.search_match_total);
+                ab_append_fg(ab, E.theme.hl_func);
+            } else {
+                snprintf(badge, sizeof(badge), "  [not found]");
+                ab_append_fg(ab, (Color){243, 139, 168, 0});
+            }
+            int rem = E.screen_cols - drawn;
+            if (rem > 0) {
+                drawn += ab_append_utf8_cols(ab, badge, (int)strlen(badge), rem);
+            }
+            ab_append_fg(ab, E.theme.fg);
+        }
     } else if (cur && cur->syntax_id == SYN_CONF && E.ac_visible &&
                E.mode == MODE_INSERT && E.ac_count > 0 && E.ac_sel >= 0 && E.ac_sel < E.ac_count) {
         char hint[256];

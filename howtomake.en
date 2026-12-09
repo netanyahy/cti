@@ -1,4 +1,4 @@
-# catingiran (`cti`) v1.0.0 — Full User & Configuration Guide
+# catingiran (`cti`) v2.0.0 — Full User & Configuration Guide
 
 **catingiran** (`cti`) is a fast terminal IDE and code editor written in pure C11 under the **BSD-3-Clause** license with zero third-party build dependencies. It combines Vim modal grammar, an asynchronous JSON-RPC 2.0 LSP client, VS Code-style file explorer sidebar, buffer tabs, split panes, code runner, and a built-in plugin manager.
 
@@ -105,6 +105,7 @@ In hybrid relative mode, the current line displays its absolute line number whil
 | Option | Default | Description |
 | --- | --- | --- |
 | `undo_levels` | `500` | Maximum undo/redo history depth (`u` / `Ctrl+R`) |
+| `persistent_undo` | `false` | Persist undo/redo history (`u`/`Ctrl+R`) and cursor position across sessions in `~/.local/state/catingiran/undo/` |
 | `confirm_quit` | `true` | Prevent `:q` when buffers have unsaved changes (use `:q!`) |
 | `sidebar_open` | `true` | Open file explorer on startup |
 | `sidebar_width` | `28` | Sidebar width (`16`–`60`) |

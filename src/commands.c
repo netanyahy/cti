@@ -502,6 +502,10 @@ void cmd_execute(const char *raw) {
             if (E.cfg.cursorline_custom_color) {
                 theme_apply_accent(&E.theme, E.cfg.cursorline_color);
             }
+        } else if (strcmp(opt, "undofile") == 0 || strcmp(opt, "persistent_undo") == 0) {
+            E.cfg.persistent_undo = 1;
+        } else if (strcmp(opt, "noundofile") == 0 || strcmp(opt, "nopersistent_undo") == 0) {
+            E.cfg.persistent_undo = 0;
         } else if (strcmp(opt, "icons") == 0) {
             E.cfg.nerd_icons = 1;
         } else if (strcmp(opt, "noicons") == 0) {

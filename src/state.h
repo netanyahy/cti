@@ -5,7 +5,7 @@
 #include <sys/types.h>
 #include <time.h>
 
-#define CTI_VERSION "1.0.0"
+#define CTI_VERSION "2.0.0"
 #define CTRL_KEY(k) ((k) & 0x1f)
 #define MAX_BUFFERS 32
 #define MAX_PLUGINS 32
@@ -344,6 +344,12 @@ typedef struct {
     int search_len;
     int search_match_row;
     int search_match_col;
+    int search_orig_cy;
+    int search_orig_cx;
+    int search_orig_rowoff;
+    int search_orig_coloff;
+    int search_match_idx;
+    int search_match_total;
     char status_msg[256];
     time_t status_msg_time;
     char *clipboard;
@@ -435,7 +441,12 @@ void buf_delete_range(Buffer *b, int sr, int sc, int er, int ec, int copy_to_cli
 void buf_indent_line(Buffer *b, int row, int delta);
 void buf_undo(Buffer *b);
 void buf_redo(Buffer *b);
+void buf_undo_save(const Buffer *b);
+void buf_undo_load(Buffer *b);
 void buf_find(Buffer *b, const char *query, int dir);
+int buf_find_inc(Buffer *b, const char *query, int from_row, int from_col);
+void buf_count_matches(Buffer *b, const char *query, int cur_row, int cur_col,
+                       int *idx_out, int *total_out);
 int buf_replace_all(Buffer *b, const char *old_s, const char *new_s, int cur_line_only);
 void buf_raw_insert_at(Buffer *b, int row, int col, const char *s, int len);
 void buf_raw_delete_at(Buffer *b, int row, int col, int len);

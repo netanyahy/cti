@@ -547,25 +547,59 @@ static void handle_command_key(int key, int ulen, const char *ubuf) {
     }
 }
 
+static void search_restore_orig(Buffer *b) {
+    b->cy = E.search_orig_cy;
+    b->cx = E.search_orig_cx;
+    b->rowoff = E.search_orig_rowoff;
+    b->coloff = E.search_orig_coloff;
+    clamp_cursor(b);
+}
+
 static void handle_search_key(int key, int ulen, const char *ubuf) {
     Buffer *b = &E.buffers[E.cur_buf];
     if (key == KEY_ESC) {
         E.mode = MODE_NORMAL;
         E.search_len = 0;
         E.search_buf[0] = '\0';
+        E.search_match_idx = 0;
+        E.search_match_total = 0;
+        search_restore_orig(b);
         return;
     }
     if (key == KEY_ENTER) {
         E.mode = MODE_NORMAL;
-        buf_find(b, E.search_buf, 1);
+        if (E.search_len > 0) {
+            if (E.search_match_total == 0) {
+                editor_set_status("Pattern not found: %s", E.search_buf);
+            } else {
+                editor_set_status("/%s  [%d/%d]", E.search_buf,
+                                  E.search_match_idx, E.search_match_total);
+            }
+        }
+        return;
+    }
+    if (key == KEY_ARROW_DOWN || key == CTRL_KEY('n')) {
+        if (E.search_len > 0) buf_find(b, E.search_buf, 1);
+        return;
+    }
+    if (key == KEY_ARROW_UP || key == CTRL_KEY('p')) {
+        if (E.search_len > 0) buf_find(b, E.search_buf, -1);
         return;
     }
     if (key == KEY_BACKSPACE || key == CTRL_KEY('h')) {
         if (E.search_len > 0) {
             E.search_len = utf8_prev_idx(E.search_buf, E.search_len);
             E.search_buf[E.search_len] = '\0';
+            if (E.search_len == 0) {
+                E.search_match_idx = 0;
+                E.search_match_total = 0;
+                search_restore_orig(b);
+            } else if (!buf_find_inc(b, E.search_buf, E.search_orig_cy, E.search_orig_cx)) {
+                search_restore_orig(b);
+            }
         } else {
             E.mode = MODE_NORMAL;
+            search_restore_orig(b);
         }
         return;
     }
@@ -574,6 +608,9 @@ static void handle_search_key(int key, int ulen, const char *ubuf) {
             memcpy(E.search_buf + E.search_len, ubuf, (size_t)ulen);
             E.search_len += ulen;
             E.search_buf[E.search_len] = '\0';
+            if (!buf_find_inc(b, E.search_buf, E.search_orig_cy, E.search_orig_cx)) {
+                search_restore_orig(b);
+            }
         }
     }
 }
@@ -1265,6 +1302,12 @@ static void handle_normal_key(int key, const char *ubuf) {
             E.mode = MODE_SEARCH;
             E.search_len = 0;
             E.search_buf[0] = '\0';
+            E.search_orig_cy = b->cy;
+            E.search_orig_cx = b->cx;
+            E.search_orig_rowoff = b->rowoff;
+            E.search_orig_coloff = b->coloff;
+            E.search_match_idx = 0;
+            E.search_match_total = 0;
             break;
         case 'n':
             E.count_prefix = 0;
@@ -1555,7 +1598,10 @@ int main(int argc, char **argv) {
 
     lsp_shutdown_all();
     term_disable_raw();
-    for (int i = 0; i < E.num_buffers; i++) buf_free(&E.buffers[i]);
+    for (int i = 0; i < E.num_buffers; i++) {
+        buf_undo_save(&E.buffers[i]);
+        buf_free(&E.buffers[i]);
+    }
     tree_free();
     free(E.clipboard);
     return 0;
