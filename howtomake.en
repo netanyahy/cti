@@ -42,6 +42,18 @@ Open your config directly inside the editor with **`:conf`**, and apply edits wi
 | `colorcolumn` | `0` | Vertical ruler column (`0` disables) |
 | `nerd_icons` | `true` | Nerd Font file/folder icons (`false` for plain ASCII/Unicode) |
 
+### How to Enable Relative Line Numbers
+
+In hybrid relative mode, the current line displays its absolute line number while all other lines show their distance from the cursor (handy for counts like `10j`, `5k`, `7dd`):
+
+1. **Permanently (via config):** open the global `/usr/local/etc/catingiran.conf` or user `~/.config/catingiran/catingiran.conf` (inside the editor with `:conf`) and set:
+   ```ini
+   line_numbers = true
+   relative_numbers = true
+   ```
+   Save (`:w`) and apply live with `:reload`.
+2. **Temporarily (current session only):** run `:set relativenumber` (or `:set rnu`). To disable it again, run `:set norelativenumber` (`:set nornu`).
+
 ### Indentation & Editing
 
 | Option | Default | Description |
