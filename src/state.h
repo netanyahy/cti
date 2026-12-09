@@ -12,7 +12,7 @@
 #define MAX_PLUGIN_CMDS 64
 #define MAX_PLUGIN_WORDS 1024
 #define MAX_OUTPUT_LINES 200
-#define MAX_AC_ITEMS 14
+#define MAX_AC_ITEMS 48
 #define MAX_LSP_SERVERS 4
 #define MAX_MACRO_KEYS 512
 
@@ -146,6 +146,8 @@ typedef struct {
     int line_numbers;
     int relative_numbers;
     int cursorline;
+    int cursorline_custom_color;
+    Color cursorline_color;
     int colorcolumn;
     int nerd_icons;
     int tab_size;
@@ -408,6 +410,9 @@ const char *theme_list_names(void);
 void config_get_user_path(char *buf, size_t sz);
 int config_is_builtin_pack(const char *val);
 int config_set_key(const char *key, const char *val);
+int config_parse_color(const char *val, Color *out);
+void config_apply_cursorline(Config *cfg, const char *val);
+void theme_apply_accent(Theme *t, Color c);
 
 /* buffer.c */
 int utf8_char_len(unsigned char c);
@@ -502,6 +507,9 @@ void ac_refresh(Buffer *b, int force);
 void ac_dismiss(void);
 void ac_move(int delta);
 void ac_accept(Buffer *b);
+int ac_conf_hint_for_line(Buffer *b, char *out, size_t out_sz);
+int ac_conf_hint_for_item(const char *item, char *out, size_t out_sz);
+int ac_conf_show_hover(Buffer *b);
 
 /* json.c */
 JsonVal *json_parse(const char *s);

@@ -614,11 +614,14 @@ static void handle_insert_key(int key, int ulen, const char *ubuf) {
             buf_delete_at_cursor(b);
             break;
         case KEY_TAB:
-            /* If cursor is right after an identifier, open autocomplete menu */
+            /* If cursor is right after an identifier (or '=' in .conf), open autocomplete menu */
             if (b->cx > 0 && (isalnum((unsigned char)b->lines[b->cy].chars[b->cx - 1]) ||
                               b->lines[b->cy].chars[b->cx - 1] == '_' ||
                               b->lines[b->cy].chars[b->cx - 1] == '#' ||
-                              b->lines[b->cy].chars[b->cx - 1] == '@')) {
+                              b->lines[b->cy].chars[b->cx - 1] == '@' ||
+                              (b->syntax_id == SYN_CONF &&
+                               (b->lines[b->cy].chars[b->cx - 1] == '=' ||
+                                b->lines[b->cy].chars[b->cx - 1] == ' ')))) {
                 ac_refresh(b, 1);
                 if (E.ac_visible) break;
             }
@@ -1144,6 +1147,9 @@ static void handle_normal_key(int key, const char *ubuf) {
         }
         case 'K':
             E.count_prefix = 0;
+            if (b->syntax_id == SYN_CONF && ac_conf_show_hover(b)) {
+                break;
+            }
             lsp_request_hover(E.cur_buf);
             break;
         case 'h': case 'j': case 'k': case 'l':

@@ -29,6 +29,11 @@ sudo make uninstall
 
 Open your config directly inside the editor with **`:conf`**, and apply edits without restarting using **`:reload`**.
 
+In `.conf` / `.ini` / `.cfg` files, `cti` provides:
+* **Syntax highlighting**: keys, `=`, `[section]` headers, booleans, theme/color names, `#RRGGBB` hex colors, `${VAR}` variables, strings, and `#` / `;` comments.
+* **Context-aware autocomplete**: suggests `catingiran.conf` keys before `=` and valid values after `=` (themes, colors, `true`/`false`, plugins) as you type or via `Tab` / `Ctrl+Space`.
+* **Live hints & hover**: the bottom bar displays the option's type, default, and description for the current line, and pressing **`K`** in Normal mode opens a floating detail card.
+
 ### Appearance & Themes
 
 | Option | Default | Description |
@@ -38,7 +43,7 @@ Open your config directly inside the editor with **`:conf`**, and apply edits wi
 | `statusline` | `true` | Show bottom mode/file/Git statusline |
 | `line_numbers` | `true` | Show gutter line numbers |
 | `relative_numbers` | `false` | Hybrid relative line numbers around cursor |
-| `cursorline` | `true` | Highlight active cursor line |
+| `cursorline` | `true` | Active line highlight: `true`/`false`, color name (`blue`, `white`, `orange`, `red`, `green`, `yellow`, `purple`, `cyan`, `pink`, `gray`), or `#RRGGBB` |
 | `colorcolumn` | `0` | Vertical ruler column (`0` disables) |
 | `nerd_icons` | `true` | Nerd Font file/folder icons (`false` for plain ASCII/Unicode) |
 
@@ -53,6 +58,24 @@ In hybrid relative mode, the current line displays its absolute line number whil
    ```
    Save (`:w`) and apply live with `:reload`.
 2. **Temporarily (current session only):** run `:set relativenumber` (or `:set rnu`). To disable it again, run `:set norelativenumber` (`:set nornu`).
+
+### How to Customize Global Accent & Cursor Line Color (`cursorline`)
+
+`cursorline` accepts `true` / `false`, named colors, or custom RGB colors. When set to a color, it applies **globally** to the active cursor line, top tab bar, bottom statusline, pane borders, and sidebar/popup selection:
+
+* **Named colors:** `blue`, `white`, `orange`, `red`, `green`, `yellow`, `purple`, `cyan`, `pink`, `gray`.
+* **HEX / RGB:** `#RRGGBB` (e.g. `#3b82f6`, `#ff8800`), shorthand `#RGB` (`#f80`), or `rgb(R,G,B)`. On bright backgrounds (`white`, `#ffffff`, etc.), text on the active line automatically switches to dark foreground for readability.
+
+1. **Permanently (via config):** open your config (`:conf` or `/usr/local/etc/catingiran.conf`) and set:
+   ```ini
+   cursorline = orange
+   # or:
+   cursorline = blue
+   # or a custom hex RGB color:
+   cursorline = #2d4f67
+   ```
+   Save (`:w`) and apply live with `:reload`.
+2. **Live (current session):** `:set cursorline=orange`, `:set cursorline=blue`, `:set cursorline=white`, `:set cursorline=#ff8800`, `:set nocursorline` (or short `:set cul=...`).
 
 ### Indentation & Editing
 

@@ -268,6 +268,9 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
 
     int is_cur_line = (is_active_pane && file_row == b->cy && E.cfg.cursorline && E.focus == FOCUS_EDITOR);
     Color line_bg = is_cur_line ? E.theme.cursorline_bg : E.theme.bg;
+    int bright_cur_line = (is_cur_line && !line_bg.trans &&
+                           ((int)line_bg.r + (int)line_bg.g + (int)line_bg.b > 420));
+    Color dark_on_bright = {24, 26, 32, 0};
 
     if (file_row >= b->num_lines) {
         ab_append_bg(ab, E.theme.bg);
@@ -292,7 +295,8 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
     } else if (ln->diag_level == 1 || ln->bookmarked) {
         ab_append_fg(ab, E.theme.hl_match);
     } else {
-        ab_append_fg(ab, (is_active_pane && file_row == b->cy) ? E.theme.fg : E.theme.gutter_fg);
+        ab_append_fg(ab, bright_cur_line ? dark_on_bright :
+                     ((is_active_pane && file_row == b->cy) ? E.theme.fg : E.theme.gutter_fg));
     }
     const char *mark = "  ";
     if (ln->diag_level == 2) mark = "● ";
@@ -412,7 +416,11 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
                 Color cell_bg = (rx == cc_vcol) ? cc_bg : (is_cw ? cw_bg : line_bg);
                 ab_append_bg(ab, cell_bg);
                 HlType hl = ln->hl ? (HlType)ln->hl[i] : HL_NORMAL;
-                ab_append_fg(ab, syntax_color(hl));
+                Color fg = syntax_color(hl);
+                if (bright_cur_line && ((int)fg.r + (int)fg.g + (int)fg.b > 360)) {
+                    fg = dark_on_bright;
+                }
+                ab_append_fg(ab, fg);
             }
             ab_append(ab, ln->chars + i, clen);
             drawn += cw_cols;
@@ -510,6 +518,14 @@ static void draw_cmdline(Abuf *ab) {
     } else if (E.mode == MODE_SEARCH) {
         ab_append_str(ab, "/");
         drawn = 1 + ab_append_utf8_cols(ab, E.search_buf, E.search_len, E.screen_cols - 1);
+    } else if (cur && cur->syntax_id == SYN_CONF && E.ac_visible &&
+               E.mode == MODE_INSERT && E.ac_count > 0 && E.ac_sel >= 0 && E.ac_sel < E.ac_count) {
+        char hint[256];
+        if (ac_conf_hint_for_item(E.ac_items[E.ac_sel], hint, sizeof(hint)) ||
+            ac_conf_hint_for_line(cur, hint, sizeof(hint))) {
+            ab_append_fg(ab, E.theme.hl_func);
+            drawn = ab_append_utf8_cols(ab, hint, (int)strlen(hint), E.screen_cols);
+        }
     } else if (E.status_msg[0] && time(NULL) - E.status_msg_time < 5) {
         drawn = ab_append_utf8_cols(ab, E.status_msg, (int)strlen(E.status_msg), E.screen_cols);
     } else if (cur && cur->cy >= 0 && cur->cy < cur->num_lines &&
@@ -521,6 +537,12 @@ static void draw_cmdline(Abuf *ab) {
         ab_append_fg(ab, cur->lines[cur->cy].diag_level == 2
                      ? (Color){243, 139, 168, 0} : E.theme.hl_match);
         drawn = ab_append_utf8_cols(ab, dline, (int)strlen(dline), E.screen_cols);
+    } else if (cur && cur->syntax_id == SYN_CONF) {
+        char hint[256];
+        if (ac_conf_hint_for_line(cur, hint, sizeof(hint))) {
+            ab_append_fg(ab, E.theme.hl_func);
+            drawn = ab_append_utf8_cols(ab, hint, (int)strlen(hint), E.screen_cols);
+        }
     }
     if (drawn < E.screen_cols) append_spaces(ab, E.screen_cols - drawn);
 }
@@ -689,11 +711,13 @@ void ui_render(void) {
                 pop_row = cur_row - max_show - 1;
             }
 
+            int ac_off = (E.ac_sel >= max_show) ? (E.ac_sel - max_show + 1) : 0;
             for (int i = 0; i < max_show; i++) {
+                int idx = ac_off + i;
                 int r = pop_row + i;
                 if (r < 1 || r >= E.screen_rows - 1) continue;
                 ab_append_fmt(&ab, "\x1b[%d;%dH", r, pop_col);
-                if (i == E.ac_sel) {
+                if (idx == E.ac_sel) {
                     ab_append_bg(&ab, E.theme.sidebar_sel_bg);
                     ab_append_fg(&ab, E.theme.sidebar_sel_fg);
                     ab_append_str(&ab, "\x1b[1m");
@@ -704,7 +728,7 @@ void ui_render(void) {
                 }
                 char entry[96];
                 snprintf(entry, sizeof(entry), " %-24.24s [%4.4s] ",
-                         E.ac_items[i], E.ac_kinds[i]);
+                         E.ac_items[idx], E.ac_kinds[idx]);
                 int ew = ab_append_utf8_cols(&ab, entry, (int)strlen(entry), pop_w);
                 if (ew < pop_w) append_spaces(&ab, pop_w - ew);
                 ab_append_str(&ab, "\x1b[22m");

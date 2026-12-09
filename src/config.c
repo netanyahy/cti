@@ -257,6 +257,8 @@ void config_init_defaults(Config *cfg) {
     cfg->line_numbers = 1;
     cfg->relative_numbers = 0;
     cfg->cursorline = 1;
+    cfg->cursorline_custom_color = 0;
+    cfg->cursorline_color = (Color){0, 0, 0, 0};
     cfg->colorcolumn = 0;
     cfg->nerd_icons = 1;
     cfg->tab_size = 4;
@@ -418,6 +420,134 @@ static void copy_preset_if_missing(const char *user_path) {
     if (src) fclose(src);
 }
 
+static int hex_val(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+    if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+    return -1;
+}
+
+int config_parse_color(const char *val, Color *out) {
+    if (!val || !val[0] || !out) return 0;
+
+    char low[64];
+    size_t i = 0;
+    while (val[i] && i < sizeof(low) - 1) {
+        low[i] = (char)tolower((unsigned char)val[i]);
+        i++;
+    }
+    low[i] = '\0';
+
+    /* Hex: #RRGGBB or #RGB */
+    if (low[0] == '#') {
+        size_t len = strlen(low + 1);
+        if (len == 6) {
+            int r1 = hex_val(low[1]), r2 = hex_val(low[2]);
+            int g1 = hex_val(low[3]), g2 = hex_val(low[4]);
+            int b1 = hex_val(low[5]), b2 = hex_val(low[6]);
+            if (r1 >= 0 && r2 >= 0 && g1 >= 0 && g2 >= 0 && b1 >= 0 && b2 >= 0) {
+                *out = (Color){
+                    (unsigned char)((r1 << 4) | r2),
+                    (unsigned char)((g1 << 4) | g2),
+                    (unsigned char)((b1 << 4) | b2),
+                    0
+                };
+                return 1;
+            }
+        } else if (len == 3) {
+            int r = hex_val(low[1]), g = hex_val(low[2]), b = hex_val(low[3]);
+            if (r >= 0 && g >= 0 && b >= 0) {
+                *out = (Color){
+                    (unsigned char)((r << 4) | r),
+                    (unsigned char)((g << 4) | g),
+                    (unsigned char)((b << 4) | b),
+                    0
+                };
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    /* rgb(R, G, B) or R,G,B */
+    int rv = -1, gv = -1, bv = -1;
+    if (sscanf(low, "rgb(%d,%d,%d)", &rv, &gv, &bv) == 3 ||
+        sscanf(low, "%d,%d,%d", &rv, &gv, &bv) == 3) {
+        if (rv >= 0 && rv <= 255 && gv >= 0 && gv <= 255 && bv >= 0 && bv <= 255) {
+            *out = (Color){(unsigned char)rv, (unsigned char)gv, (unsigned char)bv, 0};
+            return 1;
+        }
+        return 0;
+    }
+
+    /* Named colors */
+    if (strcmp(low, "blue") == 0)   { *out = (Color){36, 68, 128, 0}; return 1; }
+    if (strcmp(low, "white") == 0)  { *out = (Color){220, 224, 232, 0}; return 1; }
+    if (strcmp(low, "orange") == 0) { *out = (Color){140, 72, 24, 0}; return 1; }
+    if (strcmp(low, "red") == 0)    { *out = (Color){128, 38, 48, 0}; return 1; }
+    if (strcmp(low, "green") == 0)  { *out = (Color){34, 96, 56, 0}; return 1; }
+    if (strcmp(low, "yellow") == 0) { *out = (Color){132, 108, 28, 0}; return 1; }
+    if (strcmp(low, "purple") == 0) { *out = (Color){84, 48, 128, 0}; return 1; }
+    if (strcmp(low, "cyan") == 0)   { *out = (Color){28, 96, 112, 0}; return 1; }
+    if (strcmp(low, "pink") == 0)   { *out = (Color){132, 48, 92, 0}; return 1; }
+    if (strcmp(low, "gray") == 0 || strcmp(low, "grey") == 0) {
+        *out = (Color){64, 68, 78, 0};
+        return 1;
+    }
+    return 0;
+}
+
+static Color scale_color(Color c, double factor) {
+    int r = (int)(c.r * factor);
+    int g = (int)(c.g * factor);
+    int b = (int)(c.b * factor);
+    if (r < 0) r = 0;
+    if (r > 255) r = 255;
+    if (g < 0) g = 0;
+    if (g > 255) g = 255;
+    if (b < 0) b = 0;
+    if (b > 255) b = 255;
+    return (Color){(unsigned char)r, (unsigned char)g, (unsigned char)b, 0};
+}
+
+void theme_apply_accent(Theme *t, Color c) {
+    if (!t) return;
+    int bright = (int)c.r + (int)c.g + (int)c.b;
+    int is_bright = (bright > 420);
+
+    Color fg_on_c = is_bright ? (Color){20, 22, 26, 0} : (Color){246, 248, 252, 0};
+    Color bar_bg = scale_color(c, is_bright ? 0.78 : 0.62);
+    int bar_bright = ((int)bar_bg.r + (int)bar_bg.g + (int)bar_bg.b > 384);
+    Color bar_fg = bar_bright ? (Color){36, 40, 48, 0} : (Color){208, 214, 224, 0};
+
+    t->cursorline_bg = c;
+    t->tab_active_bg = c;
+    t->tab_active_fg = fg_on_c;
+    t->tab_bg = bar_bg;
+    t->tab_fg = bar_fg;
+    t->status_bg = c;
+    t->status_fg = fg_on_c;
+    t->status_mode_bg = is_bright ? (Color){28, 32, 40, 0} : (Color){236, 240, 248, 0};
+    t->status_mode_fg = is_bright ? (Color){246, 248, 252, 0} : (Color){18, 20, 24, 0};
+    t->sidebar_sel_bg = c;
+    t->sidebar_sel_fg = fg_on_c;
+    t->border_fg = c;
+    t->selection_bg = scale_color(c, is_bright ? 0.85 : 1.25);
+}
+
+void config_apply_cursorline(Config *cfg, const char *val) {
+    if (!cfg || !val) return;
+    Color c;
+    if (config_parse_color(val, &c)) {
+        cfg->cursorline = 1;
+        cfg->cursorline_custom_color = 1;
+        cfg->cursorline_color = c;
+    } else {
+        cfg->cursorline = parse_bool(val);
+        cfg->cursorline_custom_color = 0;
+    }
+}
+
 static void parse_conf_file(const char *path, Config *cfg) {
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -439,8 +569,13 @@ static void parse_conf_file(const char *path, Config *cfg) {
             char *endq = strchr(val, q);
             if (endq) *endq = '\0';
         } else {
-            char *hash = strchr(val, '#');
-            if (hash) *hash = '\0';
+            /* Strip inline comments (# or ; preceded by whitespace), keeping #RRGGBB intact */
+            for (char *s = val; *s; s++) {
+                if ((*s == '#' || *s == ';') && s > val && isspace((unsigned char)s[-1])) {
+                    *s = '\0';
+                    break;
+                }
+            }
             val = trim_ws(val);
         }
 
@@ -449,7 +584,7 @@ static void parse_conf_file(const char *path, Config *cfg) {
         else if (strcmp(key, "statusline") == 0) cfg->statusline = parse_bool(val);
         else if (strcmp(key, "line_numbers") == 0) cfg->line_numbers = parse_bool(val);
         else if (strcmp(key, "relative_numbers") == 0) cfg->relative_numbers = parse_bool(val);
-        else if (strcmp(key, "cursorline") == 0) cfg->cursorline = parse_bool(val);
+        else if (strcmp(key, "cursorline") == 0) config_apply_cursorline(cfg, val);
         else if (strcmp(key, "colorcolumn") == 0) {
             int n = atoi(val);
             cfg->colorcolumn = (n >= 0 && n <= 300) ? n : 0;
@@ -511,6 +646,9 @@ void config_load(Config *cfg) {
 
     if (!theme_apply(cfg->theme, &E.theme)) {
         theme_apply("charcoal", &E.theme);
+    }
+    if (cfg->cursorline_custom_color) {
+        theme_apply_accent(&E.theme, cfg->cursorline_color);
     }
     plugins_load_all();
 }

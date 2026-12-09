@@ -448,6 +448,9 @@ void cmd_execute(const char *raw) {
         size_t alen = strlen(arg);
         while (alen > 0 && isspace((unsigned char)arg[alen - 1])) arg[--alen] = '\0';
         if (theme_apply(arg, &E.theme)) {
+            if (E.cfg.cursorline_custom_color) {
+                theme_apply_accent(&E.theme, E.cfg.cursorline_color);
+            }
             snprintf(E.cfg.theme, sizeof(E.cfg.theme), "%s", E.theme.name);
             if (config_set_key("theme", E.theme.name)) {
                 editor_set_status("Theme applied & saved: %s", E.theme.name);
@@ -492,6 +495,13 @@ void cmd_execute(const char *raw) {
             E.cfg.cursorline = 1;
         } else if (strcmp(opt, "nocursorline") == 0) {
             E.cfg.cursorline = 0;
+        } else if (strncmp(opt, "cursorline=", 11) == 0 || strncmp(opt, "cul=", 4) == 0) {
+            const char *val = (opt[1] == 'u') ? opt + 4 : opt + 11;
+            config_apply_cursorline(&E.cfg, val);
+            if (!theme_apply(E.cfg.theme, &E.theme)) theme_apply("charcoal", &E.theme);
+            if (E.cfg.cursorline_custom_color) {
+                theme_apply_accent(&E.theme, E.cfg.cursorline_color);
+            }
         } else if (strcmp(opt, "icons") == 0) {
             E.cfg.nerd_icons = 1;
         } else if (strcmp(opt, "noicons") == 0) {

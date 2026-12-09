@@ -101,6 +101,18 @@ static const char *LUA_KW2[] = {
     "package", "utf8", "bit", "bit32", "jit", "ffi", NULL
 };
 
+static const char *CONF_KW1[] = {
+    "true", "false", "yes", "no", "on", "off", "none", "auto",
+    "left", "right", "enabled", "disabled", NULL
+};
+
+static const char *CONF_KW2[] = {
+    "charcoal", "obsidian", "transparent", "onvim", "catppuccin",
+    "tokyonight", "nord", "light", "python", "java", "lua", "web",
+    "git-extras", "blue", "white", "orange", "red", "green", "yellow",
+    "purple", "cyan", "pink", "gray", "grey", NULL
+};
+
 static int has_ext(const char *fn, const char *ext) {
     size_t fl = strlen(fn);
     size_t el = strlen(ext);
@@ -225,6 +237,177 @@ static int match_lua_close_bracket(const char *s, int rem, int eq) {
     return 0;
 }
 
+static int is_conf_key_char(unsigned char c) {
+    return isalnum(c) || c == '_' || c == '-' || c == '.';
+}
+
+static void syntax_update_conf_line(Line *ln) {
+    int n = ln->size;
+    int i = 0;
+
+    while (i < n && isspace((unsigned char)ln->chars[i])) i++;
+    if (i >= n) return;
+
+    /* Full-line comment (# or ;) */
+    if (ln->chars[i] == '#' || ln->chars[i] == ';') {
+        memset(&ln->hl[i], HL_COMMENT, (size_t)(n - i));
+        return;
+    }
+
+    /* Section header: [section] */
+    if (ln->chars[i] == '[') {
+        int j = i + 1;
+        while (j < n && ln->chars[j] != ']') j++;
+        if (j < n && ln->chars[j] == ']') {
+            memset(&ln->hl[i], HL_PREPROC, (size_t)(j - i + 1));
+            int k = j + 1;
+            while (k < n && isspace((unsigned char)ln->chars[k])) k++;
+            if (k < n && (ln->chars[k] == '#' || ln->chars[k] == ';')) {
+                memset(&ln->hl[k], HL_COMMENT, (size_t)(n - k));
+            }
+            return;
+        }
+    }
+
+    /* Key = Value detection */
+    if (isalpha((unsigned char)ln->chars[i]) || ln->chars[i] == '_') {
+        int kstart = i;
+        int kend = i;
+        while (kend < n && is_conf_key_char((unsigned char)ln->chars[kend])) kend++;
+        int eq = kend;
+        while (eq < n && (ln->chars[eq] == ' ' || ln->chars[eq] == '\t')) eq++;
+        if (eq < n && ln->chars[eq] == '=') {
+            memset(&ln->hl[kstart], HL_FUNC, (size_t)(kend - kstart));
+            ln->hl[eq] = HL_PREPROC;
+            i = eq + 1;
+        }
+    }
+
+    int in_str = 0;
+    int prev_sep = 1;
+    while (i < n) {
+        char c = ln->chars[i];
+        unsigned char prev_hl = (i > 0) ? ln->hl[i - 1] : HL_NORMAL;
+
+        if (in_str) {
+            /* Highlight ${VAR} / $VAR inside double-quoted strings */
+            if (in_str == '"' && c == '$' && i + 1 < n) {
+                if (ln->chars[i + 1] == '{') {
+                    int j = i + 2;
+                    while (j < n && ln->chars[j] != '}' && ln->chars[j] != '"') j++;
+                    if (j < n && ln->chars[j] == '}') {
+                        memset(&ln->hl[i], HL_KEYWORD2, (size_t)(j - i + 1));
+                        i = j + 1;
+                        continue;
+                    }
+                } else if (is_ident_start((unsigned char)ln->chars[i + 1])) {
+                    int j = i + 2;
+                    while (j < n && is_ident_char((unsigned char)ln->chars[j])) j++;
+                    memset(&ln->hl[i], HL_KEYWORD2, (size_t)(j - i));
+                    i = j;
+                    continue;
+                }
+            }
+            ln->hl[i] = HL_STRING;
+            if (c == '\\' && i + 1 < n) {
+                ln->hl[i + 1] = HL_STRING;
+                i += 2;
+                continue;
+            }
+            if (c == in_str) in_str = 0;
+            i++;
+            prev_sep = 1;
+            continue;
+        }
+
+        /* Hex color literal (#RGB or #RRGGBB) — highlight before comment check */
+        if (c == '#' && (i == 0 || isspace((unsigned char)ln->chars[i - 1]) || ln->chars[i - 1] == '=')) {
+            int j = i + 1;
+            while (j < n && isxdigit((unsigned char)ln->chars[j])) j++;
+            int hlen = j - (i + 1);
+            if ((hlen == 3 || hlen == 6) && (j == n || is_sep(ln->chars[j]))) {
+                memset(&ln->hl[i], HL_NUMBER, (size_t)(j - i));
+                i = j;
+                prev_sep = 0;
+                continue;
+            }
+        }
+
+        /* Inline comments (# or ; at start or after whitespace) */
+        if ((c == '#' || c == ';') && (i == 0 || isspace((unsigned char)ln->chars[i - 1]))) {
+            memset(&ln->hl[i], HL_COMMENT, (size_t)(n - i));
+            break;
+        }
+
+        /* Strings */
+        if (c == '"' || c == '\'') {
+            in_str = c;
+            ln->hl[i] = HL_STRING;
+            i++;
+            continue;
+        }
+
+        /* Unquoted ${VAR} / $VAR */
+        if (c == '$' && i + 1 < n) {
+            if (ln->chars[i + 1] == '{') {
+                int j = i + 2;
+                while (j < n && ln->chars[j] != '}') j++;
+                if (j < n && ln->chars[j] == '}') {
+                    memset(&ln->hl[i], HL_KEYWORD2, (size_t)(j - i + 1));
+                    i = j + 1;
+                    prev_sep = 1;
+                    continue;
+                }
+            } else if (is_ident_start((unsigned char)ln->chars[i + 1])) {
+                int j = i + 2;
+                while (j < n && is_ident_char((unsigned char)ln->chars[j])) j++;
+                memset(&ln->hl[i], HL_KEYWORD2, (size_t)(j - i));
+                i = j;
+                prev_sep = 0;
+                continue;
+            }
+        }
+
+        /* Line continuation backslash */
+        if (c == '\\' && i == n - 1) {
+            ln->hl[i] = HL_PREPROC;
+            i++;
+            continue;
+        }
+
+        /* Numbers */
+        if ((isdigit((unsigned char)c) && (prev_sep || prev_hl == HL_NUMBER)) ||
+            (prev_hl == HL_NUMBER && (c == '.' || c == '_'))) {
+            ln->hl[i] = HL_NUMBER;
+            i++;
+            prev_sep = 0;
+            continue;
+        }
+
+        /* Config keywords & known values */
+        if (prev_sep && is_ident_start((unsigned char)c)) {
+            int rem = n - i;
+            int kl = match_kw(&ln->chars[i], rem, CONF_KW1);
+            if (kl > 0) {
+                memset(&ln->hl[i], HL_KEYWORD1, (size_t)kl);
+                i += kl;
+                prev_sep = 0;
+                continue;
+            }
+            kl = match_kw(&ln->chars[i], rem, CONF_KW2);
+            if (kl > 0) {
+                memset(&ln->hl[i], HL_KEYWORD2, (size_t)kl);
+                i += kl;
+                prev_sep = 0;
+                continue;
+            }
+        }
+
+        prev_sep = is_sep(c);
+        i++;
+    }
+}
+
 void syntax_update_line(Buffer *b, int row) {
     if (row < 0 || row >= b->num_lines) return;
     Line *ln = &b->lines[row];
@@ -240,6 +423,12 @@ void syntax_update_line(Buffer *b, int row) {
 
     if (b->syntax_id == SYN_NONE) {
         ln->hl_open_comment = ML_NONE;
+        return;
+    }
+
+    if (b->syntax_id == SYN_CONF) {
+        ln->hl_open_comment = ML_NONE;
+        syntax_update_conf_line(ln);
         return;
     }
 
