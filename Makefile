@@ -1,7 +1,7 @@
 CC ?= cc
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
-DATADIR ?= $(PREFIX)/share/catingiran
+DATADIR ?= $(PREFIX)/share/cti
 SYSCONFDIR ?= $(PREFIX)/etc
 
 CFLAGS ?= -O2 -Wall -Wextra
@@ -30,32 +30,30 @@ clean:
 install: $(TARGET)
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 $(TARGET) "$(DESTDIR)$(BINDIR)/$(TARGET)"
-	ln -sf $(TARGET) "$(DESTDIR)$(BINDIR)/catingiran"
 	install -d "$(DESTDIR)$(DATADIR)"
-	install -m 644 catingiran.conf "$(DESTDIR)$(DATADIR)/catingiran.conf"
+	install -m 644 cti.conf "$(DESTDIR)$(DATADIR)/cti.conf"
 	install -d "$(DESTDIR)$(SYSCONFDIR)"
-	install -m 644 catingiran.conf "$(DESTDIR)$(SYSCONFDIR)/catingiran.conf"
+	install -m 644 cti.conf "$(DESTDIR)$(SYSCONFDIR)/cti.conf"
 	@if [ -z "$(DESTDIR)" ]; then \
 		REAL_HOME="$$HOME"; \
 		if [ -n "$$SUDO_USER" ]; then \
 			REAL_HOME=$$(getent passwd "$$SUDO_USER" | cut -d: -f6); \
 		fi; \
 		if [ -n "$$REAL_HOME" ]; then \
-			mkdir -p "$$REAL_HOME/.config/catingiran/plugins"; \
-			if [ ! -f "$$REAL_HOME/.config/catingiran/catingiran.conf" ]; then \
-				cp catingiran.conf "$$REAL_HOME/.config/catingiran/catingiran.conf"; \
-				echo "Created user config at $$REAL_HOME/.config/catingiran/catingiran.conf"; \
+			mkdir -p "$$REAL_HOME/.config/cti/plugins"; \
+			if [ ! -f "$$REAL_HOME/.config/cti/cti.conf" ]; then \
+				cp cti.conf "$$REAL_HOME/.config/cti/cti.conf"; \
+				echo "Created user config at $$REAL_HOME/.config/cti/cti.conf"; \
 			fi; \
 			if [ -n "$$SUDO_USER" ]; then \
-				chown -R "$$SUDO_USER:$$SUDO_USER" "$$REAL_HOME/.config/catingiran"; \
+				chown -R "$$SUDO_USER:$$SUDO_USER" "$$REAL_HOME/.config/cti"; \
 			fi; \
 		fi; \
 	fi
-	@echo "Installed catingiran (cti) to $(DESTDIR)$(BINDIR)/$(TARGET)"
+	@echo "Installed cti to $(DESTDIR)$(BINDIR)/$(TARGET)"
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/$(TARGET)"
-	rm -f "$(DESTDIR)$(BINDIR)/catingiran"
-	rm -f "$(DESTDIR)$(SYSCONFDIR)/catingiran.conf"
+	rm -f "$(DESTDIR)$(SYSCONFDIR)/cti.conf"
 	rm -rf "$(DESTDIR)$(DATADIR)"
-	@echo "Uninstalled catingiran (cti) from $(DESTDIR)$(PREFIX)"
+	@echo "Uninstalled cti from $(DESTDIR)$(PREFIX)"

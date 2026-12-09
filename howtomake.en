@@ -1,22 +1,22 @@
-# catingiran (`cti`) v2.0.0 — Full User & Configuration Guide
+# `cti` v2.0.1 — Full User & Configuration Guide
 
-**catingiran** (`cti`) is a fast terminal IDE and code editor written in pure C11 under the **BSD-3-Clause** license with zero third-party build dependencies. It combines Vim modal grammar, an asynchronous JSON-RPC 2.0 LSP client, VS Code-style file explorer sidebar, buffer tabs, split panes, code runner, and a built-in plugin manager.
+**`cti`** is a fast terminal IDE and modal code editor written in pure C11 under the **BSD-3-Clause** license with zero third-party build dependencies. It combines modal operator grammar, an asynchronous JSON-RPC 2.0 LSP client, file explorer sidebar, buffer tabs, split panes, code runner, and a built-in plugin manager.
 
 ---
 
 ## 1. Build, Install & Uninstall
 
 ```sh
-git clone https://github.com/netanyahy/catingiran.git
-cd catingiran
+git clone https://github.com/netanyahy/cti.git
+cd cti
 make
 sudo make install   # or: doas make install
 ```
 
 After installation:
-* `cti` and `catingiran` are installed to `/usr/local/bin`.
-* Default preset config is copied to `/usr/local/etc/catingiran.conf` and `~/.config/catingiran/catingiran.conf`.
-* Plugins reside in `~/.config/catingiran/plugins/`.
+* `cti` is installed to `/usr/local/bin/cti`.
+* Default preset config is copied to `/usr/local/etc/cti.conf` and `~/.config/cti/cti.conf`.
+* Plugins reside in `~/.config/cti/plugins/`.
 
 To uninstall:
 ```sh
@@ -25,20 +25,20 @@ sudo make uninstall
 
 ---
 
-## 2. Configuration (`~/.config/catingiran/catingiran.conf`)
+## 2. Configuration (`~/.config/cti/cti.conf`)
 
 Open your config directly inside the editor with **`:conf`**, and apply edits without restarting using **`:reload`**.
 
 In `.conf` / `.ini` / `.cfg` files, `cti` provides:
 * **Syntax highlighting**: keys, `=`, `[section]` headers, booleans, theme/color names, `#RRGGBB` hex colors, `${VAR}` variables, strings, and `#` / `;` comments.
-* **Context-aware autocomplete**: suggests `catingiran.conf` keys before `=` and valid values after `=` (themes, colors, `true`/`false`, plugins) as you type or via `Tab` / `Ctrl+Space`.
+* **Context-aware autocomplete**: suggests `cti.conf` keys before `=` and valid values after `=` (themes, colors, `true`/`false`, plugins) as you type or via `Tab` / `Ctrl+Space`.
 * **Live hints & hover**: the bottom bar displays the option's type, default, and description for the current line, and pressing **`K`** in Normal mode opens a floating detail card.
 
 ### Appearance & Themes
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `theme` | `charcoal` | Color theme: `charcoal`, `obsidian`, `transparent` (`onvim`), `catppuccin`, `tokyonight`, `nord`, `light` |
+| `theme` | `charcoal` | Color theme: `charcoal`, `obsidian`, `transparent`, `catppuccin`, `tokyonight`, `nord`, `light` |
 | `show_tabs` | `true` | Show top bufferline tabs |
 | `statusline` | `true` | Show bottom mode/file/Git statusline |
 | `line_numbers` | `true` | Show gutter line numbers |
@@ -51,7 +51,7 @@ In `.conf` / `.ini` / `.cfg` files, `cti` provides:
 
 In hybrid relative mode, the current line displays its absolute line number while all other lines show their distance from the cursor (handy for counts like `10j`, `5k`, `7dd`):
 
-1. **Permanently (via config):** open the global `/usr/local/etc/catingiran.conf` or user `~/.config/catingiran/catingiran.conf` (inside the editor with `:conf`) and set:
+1. **Permanently (via config):** open the global `/usr/local/etc/cti.conf` or user `~/.config/cti/cti.conf` (inside the editor with `:conf`) and set:
    ```ini
    line_numbers = true
    relative_numbers = true
@@ -66,7 +66,7 @@ In hybrid relative mode, the current line displays its absolute line number whil
 * **Named colors:** `blue`, `white`, `orange`, `red`, `green`, `yellow`, `purple`, `cyan`, `pink`, `gray`.
 * **HEX / RGB:** `#RRGGBB` (e.g. `#3b82f6`, `#ff8800`), shorthand `#RGB` (`#f80`), or `rgb(R,G,B)`. On bright backgrounds (`white`, `#ffffff`, etc.), text on the active line automatically switches to dark foreground for readability.
 
-1. **Permanently (via config):** open your config (`:conf` or `/usr/local/etc/catingiran.conf`) and set:
+1. **Permanently (via config):** open your config (`:conf` or `/usr/local/etc/cti.conf`) and set:
    ```ini
    cursorline = orange
    # or:
@@ -105,7 +105,7 @@ In hybrid relative mode, the current line displays its absolute line number whil
 | Option | Default | Description |
 | --- | --- | --- |
 | `undo_levels` | `500` | Maximum undo/redo history depth (`u` / `Ctrl+R`) |
-| `persistent_undo` | `false` | Persist undo/redo history (`u`/`Ctrl+R`) and cursor position across sessions in `~/.local/state/catingiran/undo/` |
+| `persistent_undo` | `false` | Persist undo/redo history (`u`/`Ctrl+R`) and cursor position across sessions in `~/.local/state/cti/undo/` |
 | `confirm_quit` | `true` | Prevent `:q` when buffers have unsaved changes (use `:q!`) |
 | `sidebar_open` | `true` | Open file explorer on startup |
 | `sidebar_width` | `28` | Sidebar width (`16`–`60`) |
@@ -140,16 +140,16 @@ LSP features:
 
 ---
 
-## 4. Built-in Plugin Manager (`catingiran Plug`)
+## 4. Built-in Plugin Manager (`cti Plug`)
 
-* `:PlugList` — browse official packs (`python`, `c`, `java`, `web`, `git-extras`).
-* `:PlugAdd <name|user/repo>` — append plugin to `catingiran.conf` and install immediately.
-* `:PlugCreate <name>` — scaffold a custom plugin in `~/.config/catingiran/plugins/`.
+* `:PlugList` — browse official packs (`python`, `c`, `java`, `lua`, `web`, `git-extras`).
+* `:PlugAdd <name|user/repo>` — append plugin to `cti.conf` and install immediately.
+* `:PlugCreate <name>` — scaffold a custom plugin in `~/.config/cti/plugins/`.
 * `:PlugStatus` / `:PlugInstall` / `:PlugUpdate` / `:PlugClean` — manage installed plugins.
 
 ---
 
-## 5. Vim Counts, Text Objects, Macros & Search/Replace
+## 5. Counts, Text Objects, Macros & Search/Replace
 
 * **Counts**: `5dd`, `10j`, `3k`, `3w`, `4x`, `3p`, `5u`, `5Ctrl+R`, `15G`, `15gg`.
 * **Text Objects (`c`/`d`/`y` + `i`/`a` + obj)**: `ciw`, `diw`, `yiw`, `di"`, `da"`, `di'`, `da'`, `di(`, `da(`, `di{`, `da{`, `di[`, `da[`, plus Visual `vi(`, `vi{`, `vi"`, `viw`.

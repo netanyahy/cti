@@ -147,7 +147,7 @@ static void undo_push(Buffer *b, UndoKind kind, int row, int col, const char *te
     undo_push_act(b, u);
 }
 
-/* --- Persistent Undo (~/.local/state/catingiran/undo/<hash>.undo) --- */
+/* --- Persistent Undo (~/.local/state/cti/undo/<hash>.undo) --- */
 
 static uint64_t fnv1a_update(uint64_t h, const void *data, size_t len) {
     const unsigned char *p = (const unsigned char *)data;
@@ -206,9 +206,9 @@ static int undo_get_path(const char *filename, char *out, size_t out_sz) {
     const char *xdg_state = getenv("XDG_STATE_HOME");
     const char *home = getenv("HOME");
     if (xdg_state && xdg_state[0]) {
-        snprintf(dir, sizeof(dir), "%s/catingiran/undo", xdg_state);
+        snprintf(dir, sizeof(dir), "%s/cti/undo", xdg_state);
     } else if (home && home[0]) {
-        snprintf(dir, sizeof(dir), "%s/.local/state/catingiran/undo", home);
+        snprintf(dir, sizeof(dir), "%s/.local/state/cti/undo", home);
     } else {
         return 0;
     }

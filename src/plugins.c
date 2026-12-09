@@ -24,9 +24,9 @@ void plugins_get_dir(char *buf, size_t sz) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
     if (xdg && xdg[0]) {
-        snprintf(buf, sz, "%s/catingiran/plugins", xdg);
+        snprintf(buf, sz, "%s/cti/plugins", xdg);
     } else if (home && home[0]) {
-        snprintf(buf, sz, "%s/.config/catingiran/plugins", home);
+        snprintf(buf, sz, "%s/.config/cti/plugins", home);
     } else {
         snprintf(buf, sz, "plugins");
     }
@@ -49,7 +49,7 @@ static void write_builtin_pack(const char *name, const char *dst) {
     if (strcmp(name, "c") == 0 || strcmp(name, "cpp") == 0) {
         if (fc) {
             fprintf(fc,
-                    "# C/C++ IDE Pack for catingiran\n"
+                    "# C/C++ IDE Pack for cti\n"
                     "lang = c\n"
                     "command.cbuild = cc -Wall -Wextra -O2 *.c -o a.out && echo 'Build OK: ./a.out'\n"
                     "command.ccheck = cc -fsyntax-only -Wall -Wextra *.c && echo 'No syntax errors'\n"
@@ -68,7 +68,7 @@ static void write_builtin_pack(const char *name, const char *dst) {
     } else if (strcmp(name, "python") == 0 || strcmp(name, "py") == 0) {
         if (fc) {
             fprintf(fc,
-                    "# Python IDE Pack for catingiran\n"
+                    "# Python IDE Pack for cti\n"
                     "lang = python\n"
                     "command.pyver = python3 --version\n"
                     "command.pytest = pytest -q\n"
@@ -88,7 +88,7 @@ static void write_builtin_pack(const char *name, const char *dst) {
     } else if (strcmp(name, "java") == 0) {
         if (fc) {
             fprintf(fc,
-                    "# Java IDE Pack for catingiran\n"
+                    "# Java IDE Pack for cti\n"
                     "lang = java\n"
                     "command.jver = java -version 2>&1\n"
                     "command.jbuild = javac *.java && echo 'Compiled .class files'\n"
@@ -108,7 +108,7 @@ static void write_builtin_pack(const char *name, const char *dst) {
                strcmp(name, "typescript") == 0) {
         if (fc) {
             fprintf(fc,
-                    "# Web JS/TS Pack for catingiran\n"
+                    "# Web JS/TS Pack for cti\n"
                     "lang = js\n"
                     "command.nver = node -v\n"
                     "command.npmtest = npm test\n");
@@ -122,7 +122,7 @@ static void write_builtin_pack(const char *name, const char *dst) {
     } else if (strcmp(name, "lua") == 0 || strcmp(name, "luajit") == 0) {
         if (fc) {
             fprintf(fc,
-                    "# Lua / LuaJIT IDE Pack for catingiran\n"
+                    "# Lua / LuaJIT IDE Pack for cti\n"
                     "lang = lua\n"
                     "command.luaver = (luajit -v || lua -v) 2>&1\n"
                     "command.luacheck = if command -v luacheck >/dev/null 2>&1; then luacheck *.lua; "
@@ -146,7 +146,7 @@ static void write_builtin_pack(const char *name, const char *dst) {
     } else if (strcmp(name, "git-extras") == 0) {
         if (fc) {
             fprintf(fc,
-                    "# Git Extras Pack for catingiran\n"
+                    "# Git Extras Pack for cti\n"
                     "lang = all\n"
                     "command.glog = git log -n 15 --oneline --graph\n"
                     "command.gbranch = git branch -a\n"
@@ -273,7 +273,7 @@ void plugins_install(void) {
 
     tools_clear_output("PlugInstall");
     if (E.cfg.num_plugins == 0) {
-        tools_append_output("No plugins configured in catingiran.conf.");
+        tools_append_output("No plugins configured in cti.conf.");
         tools_append_output("Try:  :PlugAdd c   or   :PlugAdd python   or   :PlugAdd user/repo");
         E.output_visible = 1;
         return;
@@ -410,7 +410,7 @@ void plugins_status(void) {
 
     Abuf out = {NULL, 0, 0};
     ab_append_str(&out, "==============================================================\n");
-    ab_append_str(&out, "            catingiran Plugin Manager (:PlugStatus)\n");
+    ab_append_str(&out, "               cti Plugin Manager (:PlugStatus)\n");
     ab_append_str(&out, "==============================================================\n");
     ab_append_fmt(&out, "Plugins dir : %s\n", pdir);
     ab_append_fmt(&out, "Configured  : %d   |   Loaded Words: %d\n\n",
@@ -454,7 +454,7 @@ void plugins_status(void) {
 void plugins_list_catalog(void) {
     const char *cat =
         "==============================================================\n"
-        "         catingiran Official Plugin Catalog (:PlugList)\n"
+        "            cti Official Plugin Catalog (:PlugList)\n"
         "==============================================================\n"
         "\n"
         "Built-in IDE Packs (install with :PlugAdd <name>):\n"
@@ -538,7 +538,7 @@ void plugins_create(const char *name) {
         FILE *fc = fopen(pconf, "w");
         if (fc) {
             fprintf(fc,
-                    "# Custom plugin '%s' for catingiran\n"
+                    "# Custom plugin '%s' for cti\n"
                     "# Set lang = c | python | java | js | lua | sh | all\n"
                     "lang = all\n"
                     "# Register custom Ex commands:\n"
@@ -555,7 +555,7 @@ void plugins_create(const char *name) {
         }
     }
 
-    /* Register in catingiran.conf if missing */
+    /* Register in cti.conf if missing */
     int found = 0;
     for (int i = 0; i < E.cfg.num_plugins; i++) {
         if (strcmp(E.cfg.plugins[i].name, name) == 0) {

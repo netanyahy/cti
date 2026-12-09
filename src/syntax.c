@@ -107,7 +107,7 @@ static const char *CONF_KW1[] = {
 };
 
 static const char *CONF_KW2[] = {
-    "charcoal", "obsidian", "transparent", "onvim", "catppuccin",
+    "charcoal", "obsidian", "transparent", "catppuccin",
     "tokyonight", "nord", "light", "python", "java", "lua", "web",
     "git-extras", "blue", "white", "orange", "red", "green", "yellow",
     "purple", "cyan", "pink", "gray", "grey", NULL

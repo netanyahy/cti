@@ -656,7 +656,7 @@ int lsp_poll_events(void) {
 void lsp_status_report(void) {
     Abuf out = {NULL, 0, 0};
     ab_append_str(&out, "==============================================================\n");
-    ab_append_str(&out, "               catingiran LSP Status (:lsp)\n");
+    ab_append_str(&out, "                   cti LSP Status (:lsp)\n");
     ab_append_str(&out, "==============================================================\n");
     ab_append_fmt(&out, "LSP Enabled : %s\n\n", E.cfg.lsp_enabled ? "true" : "false");
 

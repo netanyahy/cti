@@ -16,7 +16,7 @@ static int has_dirty_buffers(void) {
 static void open_help_buffer(void) {
     const char *help_text =
         "==============================================================\n"
-        "               catingiran (cti) v" CTI_VERSION " - Quick Help\n"
+        "                   cti v" CTI_VERSION " - Quick Help\n"
         "==============================================================\n"
         "\n"
         "COMMAND LINE (:)\n"
@@ -27,7 +27,7 @@ static void open_help_buffer(void) {
         "  :new / :bd       New empty tab / Close current tab\n"
         "  :redo            Redo last undone edit (or Ctrl+R)\n"
         "  :%s/a/b/g        Replace all 'a' with 'b' (:s/a/b/g for line)\n"
-        "  :conf / :reload  Edit or reload ~/.config/catingiran/catingiran.conf\n"
+        "  :conf / :reload  Edit or reload ~/.config/cti/cti.conf\n"
         "  :t1 .. :t9       Jump to tab 1..9 (also :e1..:e9 in RU)\n"
         "  :ot [dir] / :ht  Open explorer (in dir) / Hide / :tree Toggle\n"
         "  :vsplit / :split Vertical / Horizontal split (:only to close)\n"
@@ -50,7 +50,7 @@ static void open_help_buffer(void) {
         "  Space + r n      LSP Rename symbol under cursor\n"
         "  ]d / [d          Jump to next / previous lint/LSP diagnostic\n"
         "\n"
-        "VIM OPERATORS, TEXT OBJECTS & MACROS\n"
+        "OPERATORS, TEXT OBJECTS & MACROS\n"
         "  <count>cmd       Counts: 5dd, 10j, 3k, 3w, 4x\n"
         "  c/d/y + i/a + obj ciw, diw, yiw, di\", da\", di(, da(, di{, da{, vi(\n"
         "  qa ... q / @a    Record macro into register a..z / Play macro\n"
@@ -522,7 +522,7 @@ void cmd_execute(const char *raw) {
         config_load(&E.cfg);
         tree_refresh();
         tools_refresh_git_branch();
-        editor_set_status("Reloaded catingiran.conf & plugins");
+        editor_set_status("Reloaded cti.conf & plugins");
         return;
     }
     if (strcmp(cmd, "help") == 0 || strcmp(cmd, "h") == 0) {

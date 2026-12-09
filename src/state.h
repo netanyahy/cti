@@ -1,11 +1,11 @@
-#ifndef CATINGIRAN_STATE_H
-#define CATINGIRAN_STATE_H
+#ifndef CTI_STATE_H
+#define CTI_STATE_H
 
 #include <stddef.h>
 #include <sys/types.h>
 #include <time.h>
 
-#define CTI_VERSION "2.0.0"
+#define CTI_VERSION "2.0.1"
 #define CTRL_KEY(k) ((k) & 0x1f)
 #define MAX_BUFFERS 32
 #define MAX_PLUGINS 32
@@ -353,7 +353,7 @@ typedef struct {
     char status_msg[256];
     time_t status_msg_time;
     char *clipboard;
-    /* Vim grammar state */
+    /* Modal grammar state */
     int count_prefix;
     char pending_op; /* 'd', 'c', 'y', 'g', '>', '<', ']', '[' */
     char pending_obj_mod; /* 'i' or 'a' */
@@ -546,4 +546,4 @@ void lsp_request_rename(int buf_idx, const char *new_name);
 int lsp_poll_events(void);
 void lsp_status_report(void);
 
-#endif /* CATINGIRAN_STATE_H */
+#endif /* CTI_STATE_H */

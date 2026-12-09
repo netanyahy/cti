@@ -572,7 +572,7 @@ void tools_project_stats(void) {
 
     Abuf out = {NULL, 0, 0};
     ab_append_str(&out, "==============================================================\n");
-    ab_append_str(&out, "               catingiran Project Statistics\n");
+    ab_append_str(&out, "                   cti Project Statistics\n");
     ab_append_str(&out, "==============================================================\n");
     ab_append_fmt(&out, "Root Directory : %s\n", E.root_dir);
     if (E.git_branch[0]) ab_append_fmt(&out, "Git Branch     : %s\n", E.git_branch);

@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 
 static const Theme BUILTIN_THEMES[] = {
-    /* 1. Charcoal (OnVim-inspired dark graphite + vivid syntax colors) */
+    /* 1. Charcoal (dark graphite + vivid syntax colors) */
     {
         .name = "charcoal",
         .bg = {22, 23, 27},
@@ -236,9 +236,8 @@ static const Theme BUILTIN_THEMES[] = {
 #define NUM_THEMES (sizeof(BUILTIN_THEMES) / sizeof(BUILTIN_THEMES[0]))
 
 int theme_apply(const char *name, Theme *out) {
-    const char *lookup = (strcmp(name, "onvim") == 0) ? "transparent" : name;
     for (size_t i = 0; i < NUM_THEMES; i++) {
-        if (strcmp(BUILTIN_THEMES[i].name, lookup) == 0) {
+        if (strcmp(BUILTIN_THEMES[i].name, name) == 0) {
             *out = BUILTIN_THEMES[i];
             return 1;
         }
@@ -314,11 +313,11 @@ void config_get_user_path(char *buf, size_t sz) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
     if (xdg && xdg[0]) {
-        snprintf(buf, sz, "%s/catingiran/catingiran.conf", xdg);
+        snprintf(buf, sz, "%s/cti/cti.conf", xdg);
     } else if (home && home[0]) {
-        snprintf(buf, sz, "%s/.config/catingiran/catingiran.conf", home);
+        snprintf(buf, sz, "%s/.config/cti/cti.conf", home);
     } else {
-        snprintf(buf, sz, "catingiran.conf");
+        snprintf(buf, sz, "cti.conf");
     }
 }
 
@@ -372,9 +371,9 @@ static void copy_preset_if_missing(const char *user_path) {
     if (stat(user_path, &st) == 0) return;
 
     const char *candidates[] = {
-        SYSCONFDIR "/catingiran.conf",
-        DATADIR "/catingiran.conf",
-        "./catingiran.conf"
+        SYSCONFDIR "/cti.conf",
+        DATADIR "/cti.conf",
+        "./cti.conf"
     };
 
     FILE *src = NULL;
@@ -389,12 +388,12 @@ static void copy_preset_if_missing(const char *user_path) {
     if (xdg && xdg[0]) {
         snprintf(dir, sizeof(dir), "%s", xdg);
         mkdir_p_one(dir);
-        snprintf(dir, sizeof(dir), "%s/catingiran", xdg);
+        snprintf(dir, sizeof(dir), "%s/cti", xdg);
         mkdir_p_one(dir);
     } else if (home && home[0]) {
         snprintf(dir, sizeof(dir), "%s/.config", home);
         mkdir_p_one(dir);
-        snprintf(dir, sizeof(dir), "%s/.config/catingiran", home);
+        snprintf(dir, sizeof(dir), "%s/.config/cti", home);
         mkdir_p_one(dir);
     }
 
@@ -406,7 +405,7 @@ static void copy_preset_if_missing(const char *user_path) {
             while ((n = fread(buf, 1, sizeof(buf), src)) > 0) fwrite(buf, 1, n, dst);
         } else {
             fprintf(dst,
-                    "# catingiran (cti) configuration\n"
+                    "# cti configuration\n"
                     "theme = charcoal\nline_numbers = true\nrelative_numbers = false\ncursorline = true\n"
                     "colorcolumn = 0\ntab_size = 4\nexpand_tab = true\n"
                     "auto_pairs = true\nhighlight_current_word = true\n"
@@ -641,7 +640,7 @@ void config_load(Config *cfg) {
     config_get_user_path(user_conf, sizeof(user_conf));
     copy_preset_if_missing(user_conf);
 
-    parse_conf_file(SYSCONFDIR "/catingiran.conf", cfg);
+    parse_conf_file(SYSCONFDIR "/cti.conf", cfg);
     parse_conf_file(user_conf, cfg);
 
     if (!theme_apply(cfg->theme, &E.theme)) {

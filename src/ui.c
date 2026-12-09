@@ -161,7 +161,7 @@ static void draw_tabline(Abuf *ab) {
     ab_append_fg(ab, E.theme.tab_fg);
     ab_append_str(ab, "\x1b[22m");
 
-    const char *brand = " catingiran ";
+    const char *brand = " cti ";
     int blen = (int)strlen(brand);
     int pad = E.screen_cols - col - blen;
     if (pad > 0) append_spaces(ab, pad);
@@ -233,7 +233,7 @@ static void draw_sidebar_cell(Abuf *ab, int rel_row, int sb_w) {
 
 static void draw_welcome_line(Abuf *ab, int rel_row, int ed_rows, int ed_cols) {
     static const char *welcome[] = {
-        "catingiran (cti) v" CTI_VERSION,
+        "cti v" CTI_VERSION,
         "",
         "Ctrl+B / :ot / :ht  -  Toggle file explorer",
         "Ctrl+P / :find      -  Fuzzy find file in project",

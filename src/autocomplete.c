@@ -66,7 +66,7 @@ static const ConfOptDoc CONF_OPTS[] = {
     {"undo_levels", "int", "500", "10..10000",
      "Maximum undo/redo history depth"},
     {"persistent_undo", "bool", "false", "true | false",
-     "Save undo/redo history and cursor position across sessions (~/.local/state/catingiran/undo)"},
+     "Save undo/redo history and cursor position across sessions (~/.local/state/cti/undo)"},
     {"confirm_quit", "bool", "true", "true | false",
      "Require :q! when closing unsaved buffers"},
     {"sidebar_open", "bool", "true", "true | false",
@@ -378,7 +378,7 @@ static void ac_refresh_conf(Buffer *b, const Line *ln, int end,
                 ac_add_item(CONF_GENERIC_VALS[i], "val", prefix, plen);
         }
     } else {
-        /* Key position: suggest catingiran.conf options */
+        /* Key position: suggest cti.conf options */
         int has_eq_ahead = (eq_pos >= 0);
         for (int i = 0; CONF_OPTS[i].key; i++) {
             char item[64];

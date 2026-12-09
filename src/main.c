@@ -1447,7 +1447,7 @@ static void extract_parent_dir(const char *filepath, char *out, size_t out_sz) {
 }
 
 static void print_usage(void) {
-    printf("catingiran (cti) v%s - Terminal IDE & Code Editor\n"
+    printf("cti v%s - Terminal IDE & Code Editor\n"
            "Usage: cti [options] [file|dir ...]\n"
            "Options:\n"
            "  -ot, --tree [dir]   Open file explorer sidebar (optionally in dir)\n"
@@ -1477,7 +1477,7 @@ int main(int argc, char **argv) {
             }
             if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--version") == 0) {
                 free(file_args);
-                printf("catingiran (cti) %s\n", CTI_VERSION);
+                printf("cti %s\n", CTI_VERSION);
                 return 0;
             }
             if (strcmp(argv[i], "-ot") == 0 || strcmp(argv[i], "--tree") == 0) {
@@ -1550,7 +1550,7 @@ int main(int argc, char **argv) {
 
     term_enable_raw();
     term_update_size();
-    editor_set_status("catingiran v%s | :help | :conf | Ctrl+B sidebar | gd/K LSP", CTI_VERSION);
+    editor_set_status("cti v%s | :help | :conf | Ctrl+B sidebar | gd/K LSP", CTI_VERSION);
 
     int need_render = 1;
     int prev_rows = E.screen_rows, prev_cols = E.screen_cols;
