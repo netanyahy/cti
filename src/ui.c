@@ -357,6 +357,8 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
     int drawn = 0;
     int i = 0;
     ab_append_bg(ab, line_bg);
+    Color last_bg = line_bg, last_fg = {0};
+    int have_fg = 0;
 
     while (i < ln->size && drawn < text_cols) {
         unsigned char c = (unsigned char)ln->chars[i];
@@ -389,7 +391,10 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
                     Color cbg = is_vis ? E.theme.selection_bg :
                                 (is_trail ? trail_bg :
                                 (rx == cc_vcol ? cc_bg : line_bg));
-                    ab_append_bg(ab, cbg);
+                    if (memcmp(&cbg, &last_bg, sizeof(Color)) != 0) {
+                        ab_append_bg(ab, cbg);
+                        last_bg = cbg;
+                    }
                     ab_append(ab, " ", 1);
                     drawn++;
                 }
@@ -403,24 +408,31 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
         if (rx + cw_cols > b->coloff) {
             if (drawn + cw_cols > text_cols) break;
 
+            Color bg, fg;
             if (is_match) {
-                ab_append_bg(ab, E.theme.hl_match);
-                ab_append_fg(ab, E.theme.status_mode_fg);
+                bg = E.theme.hl_match;
+                fg = E.theme.status_mode_fg;
             } else if (is_vis) {
-                ab_append_bg(ab, E.theme.selection_bg);
-                ab_append_fg(ab, E.theme.fg);
+                bg = E.theme.selection_bg;
+                fg = E.theme.fg;
             } else if (is_trail) {
-                ab_append_bg(ab, trail_bg);
-                ab_append_fg(ab, E.theme.gutter_fg);
+                bg = trail_bg;
+                fg = E.theme.gutter_fg;
             } else {
-                Color cell_bg = (rx == cc_vcol) ? cc_bg : (is_cw ? cw_bg : line_bg);
-                ab_append_bg(ab, cell_bg);
-                HlType hl = ln->hl ? (HlType)ln->hl[i] : HL_NORMAL;
-                Color fg = syntax_color(hl);
+                bg = (rx == cc_vcol) ? cc_bg : (is_cw ? cw_bg : line_bg);
+                fg = ln->hl ? syntax_color((HlType)ln->hl[i]) : E.theme.fg;
                 if (bright_cur_line && ((int)fg.r + (int)fg.g + (int)fg.b > 360)) {
                     fg = dark_on_bright;
                 }
+            }
+            if (memcmp(&bg, &last_bg, sizeof(Color)) != 0) {
+                ab_append_bg(ab, bg);
+                last_bg = bg;
+            }
+            if (!have_fg || memcmp(&fg, &last_fg, sizeof(Color)) != 0) {
                 ab_append_fg(ab, fg);
+                last_fg = fg;
+                have_fg = 1;
             }
             ab_append(ab, ln->chars + i, clen);
             drawn += cw_cols;

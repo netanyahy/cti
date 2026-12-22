@@ -421,8 +421,7 @@ static void handle_diagnostics(JsonVal *params) {
         if (strcmp(b_uri, uri) != 0 && strcmp(b->filename, path) != 0) continue;
 
         for (int r = 0; r < b->num_lines; r++) {
-            b->lines[r].diag_level = 0;
-            b->lines[r].diag_msg[0] = '\0';
+            line_set_diag(&b->lines[r], 0, NULL);
         }
         int err_cnt = 0;
         for (int i = 0; i < diags->count; i++) {
@@ -435,11 +434,7 @@ static void handle_diagnostics(JsonVal *params) {
             if (line >= 0 && line < b->num_lines && msg) {
                 int lvl = (sev == 1) ? 2 : 1;
                 if (lvl > b->lines[line].diag_level) {
-                    b->lines[line].diag_level = lvl;
-                    snprintf(b->lines[line].diag_msg, sizeof(b->lines[line].diag_msg), "%s", msg);
-                    for (char *p = b->lines[line].diag_msg; *p; p++) {
-                        if (*p == '\n' || *p == '\r') *p = ' ';
-                    }
+                    line_set_diag(&b->lines[line], lvl, msg);
                 }
                 if (sev == 1) err_cnt++;
             }

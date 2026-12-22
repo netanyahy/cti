@@ -412,19 +412,27 @@ void syntax_update_line(Buffer *b, int row) {
     if (row < 0 || row >= b->num_lines) return;
     Line *ln = &b->lines[row];
 
+    if (b->syntax_id == SYN_NONE) {
+        free(ln->hl);
+        ln->hl = NULL;
+        ln->hl_cap = 0;
+        ln->hl_open_comment = ML_NONE;
+        return;
+    }
+
     if (ln->hl_cap < ln->size + 1) {
         int ncap = ln->size + 32;
         unsigned char *nh = realloc(ln->hl, (size_t)ncap);
-        if (!nh) return;
+        if (!nh) {
+            free(ln->hl);
+            ln->hl = NULL;
+            ln->hl_cap = 0;
+            return;
+        }
         ln->hl = nh;
         ln->hl_cap = ncap;
     }
     memset(ln->hl, HL_NORMAL, (size_t)ln->size);
-
-    if (b->syntax_id == SYN_NONE) {
-        ln->hl_open_comment = ML_NONE;
-        return;
-    }
 
     if (b->syntax_id == SYN_CONF) {
         ln->hl_open_comment = ML_NONE;

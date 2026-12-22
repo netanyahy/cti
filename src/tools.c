@@ -680,8 +680,7 @@ void tools_next_bookmark(Buffer *b) {
 
 static void clear_diags(Buffer *b) {
     for (int i = 0; i < b->num_lines; i++) {
-        b->lines[i].diag_level = 0;
-        b->lines[i].diag_msg[0] = '\0';
+        line_set_diag(&b->lines[i], 0, NULL);
     }
 }
 
@@ -786,8 +785,7 @@ void tools_lint_buffer(Buffer *b) {
 
         if (row >= b->num_lines && b->num_lines > 0) row = b->num_lines - 1;
         if (row >= 0 && row < b->num_lines) {
-            b->lines[row].diag_level = level;
-            snprintf(b->lines[row].diag_msg, sizeof(b->lines[row].diag_msg), "%s", msg);
+            line_set_diag(&b->lines[row], level, msg);
             if (!first_err[0]) snprintf(first_err, sizeof(first_err), "L%d: %s", row + 1, msg);
             err_cnt++;
         }

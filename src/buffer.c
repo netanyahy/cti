@@ -61,7 +61,7 @@ int buf_cx_to_rx(Buffer *b, int cy, int cx) {
 
 static void line_ensure_cap(Line *ln, int needed) {
     if (needed <= ln->cap) return;
-    int ncap = ln->cap ? ln->cap * 2 : 64;
+    int ncap = ln->cap ? ln->cap * 2 : (needed < 16 ? 16 : needed);
     while (ncap < needed) ncap *= 2;
     char *nc = realloc(ln->chars, (size_t)ncap);
     if (!nc) return;
@@ -346,12 +346,25 @@ void buf_undo_load(Buffer *b) {
     }
 }
 
+void line_set_diag(Line *ln, int level, const char *msg) {
+    char *copy = (level && msg) ? strndup(msg, 127) : NULL;
+    if (copy) {
+        for (char *p = copy; *p; p++) {
+            if (*p == '\n' || *p == '\r') *p = ' ';
+        }
+    }
+    free(ln->diag_msg);
+    ln->diag_msg = copy;
+    ln->diag_level = copy ? level : 0;
+}
+
 static void buf_raw_insert_line(Buffer *b, int at, const char *s, int len) {
     if (at < 0 || at > b->num_lines) return;
     buf_ensure_lines(b, b->num_lines + 1);
     memmove(&b->lines[at + 1], &b->lines[at], (size_t)(b->num_lines - at) * sizeof(Line));
     Line *ln = &b->lines[at];
     memset(ln, 0, sizeof(Line));
+    ln->crlf = b->default_crlf;
     line_ensure_cap(ln, len + 1);
     if (len > 0 && s) memcpy(ln->chars, s, (size_t)len);
     ln->chars[len] = '\0';
@@ -362,6 +375,7 @@ static void buf_raw_insert_line(Buffer *b, int at, const char *s, int len) {
 
 static void buf_raw_free_line(Line *ln) {
     free(ln->chars);
+    free(ln->diag_msg);
     free(ln->hl);
     memset(ln, 0, sizeof(Line));
 }
@@ -465,11 +479,16 @@ int buf_open(const char *filename) {
             char *line = NULL;
             size_t cap = 0;
             ssize_t linelen;
+            b->omit_final_newline = 1; /* An existing empty file stays empty. */
             while ((linelen = getline(&line, &cap, fp)) != -1) {
-                while (linelen > 0 && (line[linelen - 1] == '\n' || line[linelen - 1] == '\r')) {
-                    linelen--;
-                }
+                int has_lf = linelen > 0 && line[linelen - 1] == '\n';
+                if (has_lf) linelen--;
+                int crlf = has_lf && linelen > 0 && line[linelen - 1] == '\r';
+                if (crlf) linelen--;
+                if (b->num_lines == 0) b->default_crlf = crlf;
+                b->omit_final_newline = !has_lf;
                 buf_raw_insert_line(b, b->num_lines, line, (int)linelen);
+                if (has_lf) b->lines[b->num_lines - 1].crlf = crlf;
             }
             free(line);
             fclose(fp);
@@ -480,7 +499,6 @@ int buf_open(const char *filename) {
         buf_raw_insert_line(b, 0, "", 0);
     }
 
-    syntax_update_all(b);
     b->dirty = 0;
     if (b->filename) buf_undo_load(b);
     E.cur_buf = slot;
@@ -524,7 +542,6 @@ int buf_open_scratch(const char *title, const char *content, int syntax_id) {
     if (b->num_lines == 0) {
         buf_raw_insert_line(b, 0, "", 0);
     }
-    syntax_update_all(b);
     b->dirty = 0;
     b->undo_recording = 1;
     E.cur_buf = slot;
@@ -575,11 +592,18 @@ int buf_save(Buffer *b, const char *new_name) {
             fwrite(b->lines[i].chars, 1, (size_t)b->lines[i].size, fp);
             total_bytes += (size_t)b->lines[i].size;
         }
-        fputc('\n', fp);
-        total_bytes++;
+        if (i + 1 < b->num_lines || !b->omit_final_newline) {
+            if (b->lines[i].crlf) {
+                fputc('\r', fp);
+                total_bytes++;
+            }
+            fputc('\n', fp);
+            total_bytes++;
+        }
     }
-    if (fclose(fp) != 0) {
-        editor_set_status("Error closing %s: %s", b->filename, strerror(errno));
+    int write_failed = ferror(fp);
+    if (fclose(fp) != 0 || write_failed) {
+        editor_set_status("Error writing %s: %s", b->filename, strerror(errno));
         return 0;
     }
 
@@ -949,6 +973,7 @@ void buf_undo(Buffer *b) {
             int tail = ln->size - u.col;
             if (tail < 0) tail = 0;
             buf_raw_insert_line(b, u.row + 1, ln->chars + u.col, tail);
+            ln = &b->lines[u.row]; /* Insertion can reallocate the array. */
             ln->size = u.col;
             ln->chars[u.col] = '\0';
             syntax_update_line(b, u.row);

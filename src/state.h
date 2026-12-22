@@ -187,10 +187,11 @@ typedef struct {
     int cap;
     unsigned char *hl;
     int hl_cap;
-    int hl_open_comment;
-    int bookmarked;
-    int diag_level; /* 0=none, 1=warn, 2=error */
-    char diag_msg[128];
+    unsigned char hl_open_comment;
+    unsigned char crlf;
+    unsigned char bookmarked;
+    unsigned char diag_level; /* 0=none, 1=warn, 2=error */
+    char *diag_msg;
 } Line;
 
 typedef enum {
@@ -215,6 +216,8 @@ typedef struct {
     Line *lines;
     int num_lines;
     int cap_lines;
+    int default_crlf;
+    int omit_final_newline;
     int cx;
     int cy;
     int rowoff;
@@ -426,6 +429,7 @@ int utf8_prev_idx(const char *s, int pos);
 int utf8_next_idx(const char *s, int size, int pos);
 int utf8_str_width(const char *s, int bytes);
 int buf_cx_to_rx(Buffer *b, int cy, int cx);
+void line_set_diag(Line *ln, int level, const char *msg);
 void buf_init_empty(Buffer *b);
 void buf_free(Buffer *b);
 int buf_open(const char *filename);
