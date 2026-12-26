@@ -1542,6 +1542,7 @@ int main(int argc, char **argv) {
     tree_init(tree_root);
     tools_refresh_git_branch();
     lsp_init_all();
+    discord_rpc_init();
 
     for (int i = 0; i < n_files; i++) {
         buf_open(file_args[i]);
@@ -1556,6 +1557,7 @@ int main(int argc, char **argv) {
     int prev_rows = E.screen_rows, prev_cols = E.screen_cols;
     while (E.running) {
         if (lsp_poll_events()) need_render = 1;
+        discord_rpc_poll();
         if (need_render || E.screen_rows != prev_rows || E.screen_cols != prev_cols) {
             prev_rows = E.screen_rows;
             prev_cols = E.screen_cols;
@@ -1565,6 +1567,7 @@ int main(int argc, char **argv) {
 
         int wait_res = term_wait_input(50);
         if (lsp_poll_events()) need_render = 1;
+        discord_rpc_poll();
         if (wait_res == 0) continue;
         if (wait_res == 2) {
             need_render = 1;
@@ -1596,6 +1599,7 @@ int main(int argc, char **argv) {
         dispatch_key(key, ulen, ubuf);
     }
 
+    discord_rpc_shutdown();
     lsp_shutdown_all();
     term_disable_raw();
     for (int i = 0; i < E.num_buffers; i++) {

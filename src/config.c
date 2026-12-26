@@ -287,6 +287,9 @@ void config_init_defaults(Config *cfg) {
     cfg->lsp_enabled = 1;
     cfg->lsp_auto_hover = 0;
     cfg->git_branch = 1;
+    cfg->discord_rpc = 1;
+    strncpy(cfg->discord_client_id, "1586503902264697006", sizeof(cfg->discord_client_id) - 1);
+    cfg->discord_client_id[sizeof(cfg->discord_client_id) - 1] = '\0';
     cfg->num_plugins = 0;
 }
 
@@ -628,6 +631,11 @@ static void parse_conf_file(const char *path, Config *cfg) {
         else if (strcmp(key, "lsp_enabled") == 0) cfg->lsp_enabled = parse_bool(val);
         else if (strcmp(key, "lsp_auto_hover") == 0) cfg->lsp_auto_hover = parse_bool(val);
         else if (strcmp(key, "git_branch") == 0) cfg->git_branch = parse_bool(val);
+        else if (strcmp(key, "discord_rpc") == 0) cfg->discord_rpc = parse_bool(val);
+        else if (strcmp(key, "discord_client_id") == 0 && val[0] != '\0') {
+            strncpy(cfg->discord_client_id, val, sizeof(cfg->discord_client_id) - 1);
+            cfg->discord_client_id[sizeof(cfg->discord_client_id) - 1] = '\0';
+        }
         else if (strcmp(key, "plugin") == 0) add_plugin_spec(cfg, val);
     }
     fclose(f);

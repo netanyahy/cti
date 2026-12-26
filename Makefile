@@ -11,7 +11,7 @@ LDFLAGS ?=
 TARGET = cti
 SRCS = src/main.c src/terminal.c src/config.c src/buffer.c src/syntax.c \
        src/tree.c src/ui.c src/commands.c src/plugins.c src/tools.c \
-       src/autocomplete.c src/json.c src/lsp.c
+       src/autocomplete.c src/json.c src/lsp.c src/discord_rpc.c
 OBJS = $(SRCS:.c=.o)
 
 .PHONY: all clean install uninstall

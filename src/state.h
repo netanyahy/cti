@@ -177,6 +177,8 @@ typedef struct {
     int lsp_enabled;
     int lsp_auto_hover;
     int git_branch;
+    int discord_rpc;
+    char discord_client_id[64];
     PluginSpec plugins[MAX_PLUGINS];
     int num_plugins;
 } Config;
@@ -518,6 +520,11 @@ void tools_next_diag(Buffer *b, int dir);
 void tools_format_buffer(Buffer *b);
 void tools_clipboard_copy(const char *s, size_t len);
 char *tools_clipboard_paste(void);
+
+/* discord_rpc.c */
+void discord_rpc_init(void);
+void discord_rpc_poll(void);
+void discord_rpc_shutdown(void);
 
 /* autocomplete.c */
 void ac_refresh(Buffer *b, int force);
