@@ -149,7 +149,7 @@ static int ext_is(const char *base, const char *ext) {
     return bl >= el && strcmp(base + bl - el, ext) == 0;
 }
 
-static const char *RPC_ICON_BASE = "https://raw.githubusercontent.com/leonardssh/vscord/main/assets/icons/";
+static const char *RPC_ICON_BASE = "https://img.icons8.com/color/512/";
 
 typedef struct {
     const char *label;
@@ -157,39 +157,39 @@ typedef struct {
 } RpcLangInfo;
 
 static RpcLangInfo detect_lang_info(const char *base) {
-    if (!base || !base[0]) return (RpcLangInfo){ "Text", "text" };
-    if (strcmp(base, "Makefile") == 0 || strcmp(base, "makefile") == 0) return (RpcLangInfo){ "Makefile", "makefile" };
+    if (!base || !base[0]) return (RpcLangInfo){ "Text", "txt" };
+    if (strcmp(base, "Makefile") == 0 || strcmp(base, "makefile") == 0) return (RpcLangInfo){ "Makefile", "source-code" };
     if (strcmp(base, "Dockerfile") == 0) return (RpcLangInfo){ "Docker", "docker" };
-    if (strcmp(base, "CMakeLists.txt") == 0) return (RpcLangInfo){ "CMake", "cmake" };
-    if (ext_is(base, ".html") || ext_is(base, ".htm")) return (RpcLangInfo){ "HTML", "html" };
-    if (ext_is(base, ".css") || ext_is(base, ".scss") || ext_is(base, ".sass")) return (RpcLangInfo){ "CSS", "css" };
+    if (strcmp(base, "CMakeLists.txt") == 0) return (RpcLangInfo){ "CMake", "settings" };
+    if (ext_is(base, ".html") || ext_is(base, ".htm")) return (RpcLangInfo){ "HTML", "html-5--v1" };
+    if (ext_is(base, ".css") || ext_is(base, ".scss") || ext_is(base, ".sass")) return (RpcLangInfo){ "CSS", "css3" };
     if (ext_is(base, ".cpp") || ext_is(base, ".cc") || ext_is(base, ".cxx") ||
-        ext_is(base, ".hpp") || ext_is(base, ".hh") || ext_is(base, ".hxx")) return (RpcLangInfo){ "C++", "cpp" };
-    if (ext_is(base, ".c") || ext_is(base, ".h")) return (RpcLangInfo){ "C", "c" };
-    if (ext_is(base, ".go")) return (RpcLangInfo){ "Go", "go" };
+        ext_is(base, ".hpp") || ext_is(base, ".hh") || ext_is(base, ".hxx")) return (RpcLangInfo){ "C++", "c-plus-plus-logo" };
+    if (ext_is(base, ".c") || ext_is(base, ".h")) return (RpcLangInfo){ "C", "c-programming" };
+    if (ext_is(base, ".go")) return (RpcLangInfo){ "Go", "golang" };
     if (ext_is(base, ".rs")) return (RpcLangInfo){ "Rust", "rust" };
-    if (ext_is(base, ".py") || ext_is(base, ".pyw")) return (RpcLangInfo){ "Python", "python" };
-    if (ext_is(base, ".js") || ext_is(base, ".mjs") || ext_is(base, ".cjs")) return (RpcLangInfo){ "JavaScript", "js" };
-    if (ext_is(base, ".ts") || ext_is(base, ".mts")) return (RpcLangInfo){ "TypeScript", "ts" };
-    if (ext_is(base, ".jsx")) return (RpcLangInfo){ "React JSX", "jsx" };
-    if (ext_is(base, ".tsx")) return (RpcLangInfo){ "React TSX", "tsx" };
-    if (ext_is(base, ".java")) return (RpcLangInfo){ "Java", "java" };
+    if (ext_is(base, ".py") || ext_is(base, ".pyw")) return (RpcLangInfo){ "Python", "python--v1" };
+    if (ext_is(base, ".js") || ext_is(base, ".mjs") || ext_is(base, ".cjs")) return (RpcLangInfo){ "JavaScript", "javascript--v1" };
+    if (ext_is(base, ".ts") || ext_is(base, ".mts")) return (RpcLangInfo){ "TypeScript", "typescript" };
+    if (ext_is(base, ".jsx")) return (RpcLangInfo){ "React JSX", "react-native" };
+    if (ext_is(base, ".tsx")) return (RpcLangInfo){ "React TSX", "react-native" };
+    if (ext_is(base, ".java")) return (RpcLangInfo){ "Java", "java-coffee-cup-logo" };
     if (ext_is(base, ".kt") || ext_is(base, ".kts")) return (RpcLangInfo){ "Kotlin", "kotlin" };
-    if (ext_is(base, ".lua") || ext_is(base, ".rockspec")) return (RpcLangInfo){ "Lua", "lua" };
-    if (ext_is(base, ".sh") || ext_is(base, ".bash") || ext_is(base, ".zsh") || ext_is(base, ".mksh")) return (RpcLangInfo){ "Shell", "shell" };
-    if (ext_is(base, ".json")) return (RpcLangInfo){ "JSON", "json" };
-    if (ext_is(base, ".yaml") || ext_is(base, ".yml")) return (RpcLangInfo){ "YAML", "yaml" };
-    if (ext_is(base, ".toml")) return (RpcLangInfo){ "TOML", "toml" };
-    if (ext_is(base, ".xml") || ext_is(base, ".svg")) return (RpcLangInfo){ "XML", "xml" };
+    if (ext_is(base, ".lua") || ext_is(base, ".rockspec")) return (RpcLangInfo){ "Lua", "lua-language" };
+    if (ext_is(base, ".sh") || ext_is(base, ".bash") || ext_is(base, ".zsh") || ext_is(base, ".mksh")) return (RpcLangInfo){ "Shell", "bash" };
+    if (ext_is(base, ".json")) return (RpcLangInfo){ "JSON", "json--v1" };
+    if (ext_is(base, ".yaml") || ext_is(base, ".yml")) return (RpcLangInfo){ "YAML", "yaml-file" };
+    if (ext_is(base, ".toml")) return (RpcLangInfo){ "TOML", "settings" };
+    if (ext_is(base, ".xml") || ext_is(base, ".svg")) return (RpcLangInfo){ "XML", "xml-file" };
     if (ext_is(base, ".md") || ext_is(base, ".markdown")) return (RpcLangInfo){ "Markdown", "markdown" };
-    if (ext_is(base, ".conf") || ext_is(base, ".ini") || ext_is(base, ".cfg")) return (RpcLangInfo){ "Config", "text" };
+    if (ext_is(base, ".conf") || ext_is(base, ".ini") || ext_is(base, ".cfg")) return (RpcLangInfo){ "Config", "settings" };
     if (ext_is(base, ".sql")) return (RpcLangInfo){ "SQL", "sql" };
-    if (ext_is(base, ".zig")) return (RpcLangInfo){ "Zig", "zig" };
+    if (ext_is(base, ".zig")) return (RpcLangInfo){ "Zig", "code-file" };
     if (ext_is(base, ".php")) return (RpcLangInfo){ "PHP", "php" };
-    if (ext_is(base, ".rb")) return (RpcLangInfo){ "Ruby", "ruby" };
-    if (ext_is(base, ".cs")) return (RpcLangInfo){ "C#", "csharp" };
-    if (ext_is(base, ".asm") || ext_is(base, ".s") || ext_is(base, ".S")) return (RpcLangInfo){ "Assembly", "assembly" };
-    return (RpcLangInfo){ "Text", "text" };
+    if (ext_is(base, ".rb")) return (RpcLangInfo){ "Ruby", "ruby-programming-language" };
+    if (ext_is(base, ".cs")) return (RpcLangInfo){ "C#", "c-sharp-logo" };
+    if (ext_is(base, ".asm") || ext_is(base, ".s") || ext_is(base, ".S")) return (RpcLangInfo){ "Assembly", "source-code" };
+    return (RpcLangInfo){ "Text", "txt" };
 }
 
 static void rpc_build_presence(char *details, size_t dsz, char *state, size_t ssz,
@@ -197,7 +197,7 @@ static void rpc_build_presence(char *details, size_t dsz, char *state, size_t ss
     if (E.num_buffers <= 0 || E.cur_buf < 0 || E.cur_buf >= E.num_buffers) {
         snprintf(details, dsz, "Idle");
         snprintf(state, ssz, "cti editor");
-        snprintf(icon_url, isz, "%sidle.png", RPC_ICON_BASE);
+        snprintf(icon_url, isz, "%ssleep.png", RPC_ICON_BASE);
         snprintf(large_text, lsz, "cti editor");
         return;
     }
@@ -206,7 +206,7 @@ static void rpc_build_presence(char *details, size_t dsz, char *state, size_t ss
     if (!fn || !fn[0] || fn[0] == '[') {
         snprintf(details, dsz, "Idle");
         snprintf(state, ssz, "cti editor");
-        snprintf(icon_url, isz, "%sidle.png", RPC_ICON_BASE);
+        snprintf(icon_url, isz, "%ssleep.png", RPC_ICON_BASE);
         snprintf(large_text, lsz, "cti editor");
         return;
     }
