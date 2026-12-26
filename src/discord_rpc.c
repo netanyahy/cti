@@ -149,46 +149,56 @@ static int ext_is(const char *base, const char *ext) {
     return bl >= el && strcmp(base + bl - el, ext) == 0;
 }
 
-static const char *detect_lang_label(const char *base) {
-    if (!base || !base[0]) return "Text";
-    if (strcmp(base, "Makefile") == 0 || strcmp(base, "makefile") == 0) return "Makefile";
-    if (strcmp(base, "Dockerfile") == 0) return "Docker";
-    if (strcmp(base, "CMakeLists.txt") == 0) return "CMake";
-    if (ext_is(base, ".html") || ext_is(base, ".htm")) return "HTML";
-    if (ext_is(base, ".css") || ext_is(base, ".scss") || ext_is(base, ".sass")) return "CSS";
+static const char *RPC_ICON_BASE = "https://raw.githubusercontent.com/leonardssh/vscord/main/assets/icons/";
+
+typedef struct {
+    const char *label;
+    const char *icon;
+} RpcLangInfo;
+
+static RpcLangInfo detect_lang_info(const char *base) {
+    if (!base || !base[0]) return (RpcLangInfo){ "Text", "text" };
+    if (strcmp(base, "Makefile") == 0 || strcmp(base, "makefile") == 0) return (RpcLangInfo){ "Makefile", "makefile" };
+    if (strcmp(base, "Dockerfile") == 0) return (RpcLangInfo){ "Docker", "docker" };
+    if (strcmp(base, "CMakeLists.txt") == 0) return (RpcLangInfo){ "CMake", "cmake" };
+    if (ext_is(base, ".html") || ext_is(base, ".htm")) return (RpcLangInfo){ "HTML", "html" };
+    if (ext_is(base, ".css") || ext_is(base, ".scss") || ext_is(base, ".sass")) return (RpcLangInfo){ "CSS", "css" };
     if (ext_is(base, ".cpp") || ext_is(base, ".cc") || ext_is(base, ".cxx") ||
-        ext_is(base, ".hpp") || ext_is(base, ".hh") || ext_is(base, ".hxx")) return "C++";
-    if (ext_is(base, ".c") || ext_is(base, ".h")) return "C";
-    if (ext_is(base, ".go")) return "Go";
-    if (ext_is(base, ".rs")) return "Rust";
-    if (ext_is(base, ".py") || ext_is(base, ".pyw")) return "Python";
-    if (ext_is(base, ".js") || ext_is(base, ".mjs") || ext_is(base, ".cjs")) return "JavaScript";
-    if (ext_is(base, ".ts") || ext_is(base, ".mts")) return "TypeScript";
-    if (ext_is(base, ".jsx")) return "React JSX";
-    if (ext_is(base, ".tsx")) return "React TSX";
-    if (ext_is(base, ".java")) return "Java";
-    if (ext_is(base, ".kt") || ext_is(base, ".kts")) return "Kotlin";
-    if (ext_is(base, ".lua") || ext_is(base, ".rockspec")) return "Lua";
-    if (ext_is(base, ".sh") || ext_is(base, ".bash") || ext_is(base, ".zsh") || ext_is(base, ".mksh")) return "Shell";
-    if (ext_is(base, ".json")) return "JSON";
-    if (ext_is(base, ".yaml") || ext_is(base, ".yml")) return "YAML";
-    if (ext_is(base, ".toml")) return "TOML";
-    if (ext_is(base, ".xml") || ext_is(base, ".svg")) return "XML";
-    if (ext_is(base, ".md") || ext_is(base, ".markdown")) return "Markdown";
-    if (ext_is(base, ".conf") || ext_is(base, ".ini") || ext_is(base, ".cfg")) return "Config";
-    if (ext_is(base, ".sql")) return "SQL";
-    if (ext_is(base, ".zig")) return "Zig";
-    if (ext_is(base, ".php")) return "PHP";
-    if (ext_is(base, ".rb")) return "Ruby";
-    if (ext_is(base, ".cs")) return "C#";
-    if (ext_is(base, ".asm") || ext_is(base, ".s") || ext_is(base, ".S")) return "Assembly";
-    return "Text";
+        ext_is(base, ".hpp") || ext_is(base, ".hh") || ext_is(base, ".hxx")) return (RpcLangInfo){ "C++", "cpp" };
+    if (ext_is(base, ".c") || ext_is(base, ".h")) return (RpcLangInfo){ "C", "c" };
+    if (ext_is(base, ".go")) return (RpcLangInfo){ "Go", "go" };
+    if (ext_is(base, ".rs")) return (RpcLangInfo){ "Rust", "rust" };
+    if (ext_is(base, ".py") || ext_is(base, ".pyw")) return (RpcLangInfo){ "Python", "python" };
+    if (ext_is(base, ".js") || ext_is(base, ".mjs") || ext_is(base, ".cjs")) return (RpcLangInfo){ "JavaScript", "js" };
+    if (ext_is(base, ".ts") || ext_is(base, ".mts")) return (RpcLangInfo){ "TypeScript", "ts" };
+    if (ext_is(base, ".jsx")) return (RpcLangInfo){ "React JSX", "jsx" };
+    if (ext_is(base, ".tsx")) return (RpcLangInfo){ "React TSX", "tsx" };
+    if (ext_is(base, ".java")) return (RpcLangInfo){ "Java", "java" };
+    if (ext_is(base, ".kt") || ext_is(base, ".kts")) return (RpcLangInfo){ "Kotlin", "kotlin" };
+    if (ext_is(base, ".lua") || ext_is(base, ".rockspec")) return (RpcLangInfo){ "Lua", "lua" };
+    if (ext_is(base, ".sh") || ext_is(base, ".bash") || ext_is(base, ".zsh") || ext_is(base, ".mksh")) return (RpcLangInfo){ "Shell", "shell" };
+    if (ext_is(base, ".json")) return (RpcLangInfo){ "JSON", "json" };
+    if (ext_is(base, ".yaml") || ext_is(base, ".yml")) return (RpcLangInfo){ "YAML", "yaml" };
+    if (ext_is(base, ".toml")) return (RpcLangInfo){ "TOML", "toml" };
+    if (ext_is(base, ".xml") || ext_is(base, ".svg")) return (RpcLangInfo){ "XML", "xml" };
+    if (ext_is(base, ".md") || ext_is(base, ".markdown")) return (RpcLangInfo){ "Markdown", "markdown" };
+    if (ext_is(base, ".conf") || ext_is(base, ".ini") || ext_is(base, ".cfg")) return (RpcLangInfo){ "Config", "text" };
+    if (ext_is(base, ".sql")) return (RpcLangInfo){ "SQL", "sql" };
+    if (ext_is(base, ".zig")) return (RpcLangInfo){ "Zig", "zig" };
+    if (ext_is(base, ".php")) return (RpcLangInfo){ "PHP", "php" };
+    if (ext_is(base, ".rb")) return (RpcLangInfo){ "Ruby", "ruby" };
+    if (ext_is(base, ".cs")) return (RpcLangInfo){ "C#", "csharp" };
+    if (ext_is(base, ".asm") || ext_is(base, ".s") || ext_is(base, ".S")) return (RpcLangInfo){ "Assembly", "assembly" };
+    return (RpcLangInfo){ "Text", "text" };
 }
 
-static void rpc_build_presence(char *details, size_t dsz, char *state, size_t ssz) {
+static void rpc_build_presence(char *details, size_t dsz, char *state, size_t ssz,
+                               char *icon_url, size_t isz, char *large_text, size_t lsz) {
     if (E.num_buffers <= 0 || E.cur_buf < 0 || E.cur_buf >= E.num_buffers) {
         snprintf(details, dsz, "Idle");
         snprintf(state, ssz, "cti editor");
+        snprintf(icon_url, isz, "%sidle.png", RPC_ICON_BASE);
+        snprintf(large_text, lsz, "cti editor");
         return;
     }
     Buffer *b = &E.buffers[E.cur_buf];
@@ -196,17 +206,27 @@ static void rpc_build_presence(char *details, size_t dsz, char *state, size_t ss
     if (!fn || !fn[0] || fn[0] == '[') {
         snprintf(details, dsz, "Idle");
         snprintf(state, ssz, "cti editor");
+        snprintf(icon_url, isz, "%sidle.png", RPC_ICON_BASE);
+        snprintf(large_text, lsz, "cti editor");
         return;
     }
     const char *base = strrchr(fn, '/');
     base = base ? base + 1 : fn;
-    const char *lang = detect_lang_label(base);
+    RpcLangInfo info = detect_lang_info(base);
     snprintf(details, dsz, "Editing %s", base);
-    snprintf(state, ssz, "%s | %d lines", lang, b->num_lines);
+    snprintf(state, ssz, "%s | %d lines", info.label, b->num_lines);
+    snprintf(icon_url, isz, "%s%s.png", RPC_ICON_BASE, info.icon);
+    snprintf(large_text, lsz, "%s - cti", info.label);
 }
+
+static int g_rpc_atexit_set = 0;
 
 void discord_rpc_init(void) {
     if (g_rpc_start_ts == 0) g_rpc_start_ts = time(NULL);
+    if (!g_rpc_atexit_set) {
+        atexit(discord_rpc_shutdown);
+        g_rpc_atexit_set = 1;
+    }
     g_rpc_last_try = 0;
     g_rpc_last_send = 0;
     if (E.cfg.discord_rpc && E.cfg.discord_client_id[0]) {
@@ -229,24 +249,26 @@ void discord_rpc_poll(void) {
     rpc_drain_incoming();
     if (g_rpc_fd < 0 || !g_rpc_ready) return;
 
-    char details[160], state[160];
-    rpc_build_presence(details, sizeof(details), state, sizeof(state));
+    char details[160], state[160], icon_url[256], large_text[96];
+    rpc_build_presence(details, sizeof(details), state, sizeof(state),
+                       icon_url, sizeof(icon_url), large_text, sizeof(large_text));
 
     int changed = (strcmp(details, g_last_details) != 0 || strcmp(state, g_last_state) != 0);
     if (!changed && (now - g_rpc_last_send) < 15) return;
 
-    char edetails[320], estate[320], payload[1024];
+    char edetails[320], estate[320], elarge_text[192], payload[1280];
     rpc_json_escape(details, edetails, sizeof(edetails));
     rpc_json_escape(state, estate, sizeof(estate));
+    rpc_json_escape(large_text, elarge_text, sizeof(elarge_text));
 
     snprintf(payload, sizeof(payload),
              "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":%d,"
              "\"activity\":{\"details\":\"%s\",\"state\":\"%s\","
              "\"timestamps\":{\"start\":%lld},"
-             "\"assets\":{\"large_text\":\"cti editor\"}}},"
+             "\"assets\":{\"large_image\":\"%s\",\"large_text\":\"%s\"}}},"
              "\"nonce\":\"%u\"}",
              (int)getpid(), edetails, estate,
-             (long long)g_rpc_start_ts, g_rpc_nonce++);
+             (long long)g_rpc_start_ts, icon_url, elarge_text, g_rpc_nonce++);
 
     if (rpc_send_packet(RPC_OP_FRAME, payload) < 0) {
         rpc_close();
@@ -266,6 +288,9 @@ void discord_rpc_shutdown(void) {
                  "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":%d,\"activity\":null},\"nonce\":\"%u\"}",
                  (int)getpid(), g_rpc_nonce++);
         (void)rpc_send_packet(RPC_OP_FRAME, payload);
+        (void)rpc_send_packet(RPC_OP_CLOSE, "{}");
+        struct timespec ts = { 0, 20 * 1000 * 1000 };
+        nanosleep(&ts, NULL);
     }
     rpc_close();
 }
