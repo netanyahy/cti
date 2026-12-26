@@ -265,7 +265,8 @@ void discord_rpc_poll(void) {
              "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":%d,"
              "\"activity\":{\"details\":\"%s\",\"state\":\"%s\","
              "\"timestamps\":{\"start\":%lld},"
-             "\"assets\":{\"large_image\":\"%s\",\"large_text\":\"%s\"}}},"
+             "\"assets\":{\"large_image\":\"%s\",\"large_text\":\"%s\"},"
+             "\"buttons\":[{\"label\":\"CTI\",\"url\":\"https://github.com/netanyahy/cti\"}]}},"
              "\"nonce\":\"%u\"}",
              (int)getpid(), edetails, estate,
              (long long)g_rpc_start_ts, icon_url, elarge_text, g_rpc_nonce++);
