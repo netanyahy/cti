@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Cti</title>
+  <defs>
+    <linearGradient id="graphite" x2="0.22" y2="1">
+      <stop stop-color="#858585"/>
+      <stop offset=".54" stop-color="#505050"/>
+      <stop offset="1" stop-color="#303030"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#dedede"/>
+      <stop offset="1" stop-color="#747474"/>
+    </linearGradient>
+    <path id="tile" d="M53 8Q64 -3 75 8L120 53Q131 64 120 75L75 120Q64 131 53 120L8 75Q-3 64 8 53Z"/>
+    <linearGradient id="letter" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".68" stop-color="#f6f6f6"/><stop offset="1" stop-color="#dadada"/>
+    </linearGradient>
+    <path id="word" d="M56 37H31L16 52V79L28 91H49L55 79H34L29 74V57L36 49H50Z
+    M65 42H78L75 54H85L82 65H72L69 78H79L76 90H62L55 83L59 65H53L56 54H62Z
+    M94 54H107L98 90H85Z"/>
+    <path id="dot" d="M99 35H112L109 47H96Z"/>
+  </defs>
+  <use href="#tile" fill="url(#graphite)" stroke="url(#edge)" stroke-width="2"/>
+  <g stroke-linejoin="round" stroke="#181818">
+    <g transform="translate(0 3)" fill="#181818" stroke-width="6">
+      <use href="#word"/><use href="#dot"/>
+    </g>
+    <g stroke-width="3">
+      <use href="#word" fill="url(#letter)"/>
+      <use href="#dot" fill="#ffe784"/>
+    </g>
+  </g>
+</svg>

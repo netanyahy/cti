@@ -3,6 +3,8 @@ PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share/cti
 SYSCONFDIR ?= $(PREFIX)/etc
+ICONDIR ?= $(PREFIX)/share/icons/hicolor/scalable/apps
+APPDIR ?= $(PREFIX)/share/applications
 
 CFLAGS ?= -O2 -Wall -Wextra
 CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -D__BSD_VISIBLE=1 -DSYSCONFDIR='"$(SYSCONFDIR)"' -DDATADIR='"$(DATADIR)"'
@@ -14,7 +16,7 @@ SRCS = src/main.c src/terminal.c src/config.c src/buffer.c src/syntax.c \
        src/autocomplete.c src/json.c src/lsp.c src/discord_rpc.c
 OBJS = $(SRCS:.c=.o)
 
-.PHONY: all clean install uninstall
+.PHONY: all clean install install-desktop uninstall
 
 all: $(TARGET)
 
@@ -31,7 +33,12 @@ $(OBJS): src/state.h
 clean:
 	rm -f $(OBJS) $(TARGET)
 
-install: $(TARGET)
+install-desktop:
+	install -d "$(DESTDIR)$(ICONDIR)" "$(DESTDIR)$(APPDIR)"
+	install -m 644 assets/cti.svg "$(DESTDIR)$(ICONDIR)/cti.svg"
+	install -m 644 assets/cti.desktop "$(DESTDIR)$(APPDIR)/cti.desktop"
+
+install: $(TARGET) install-desktop
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 $(TARGET) "$(DESTDIR)$(BINDIR)/$(TARGET)"
 	install -d "$(DESTDIR)$(DATADIR)"
@@ -57,6 +64,7 @@ install: $(TARGET)
 	@echo "Installed cti to $(DESTDIR)$(BINDIR)/$(TARGET)"
 
 uninstall:
+	rm -f "$(DESTDIR)$(ICONDIR)/cti.svg" "$(DESTDIR)$(APPDIR)/cti.desktop"
 	rm -f "$(DESTDIR)$(BINDIR)/$(TARGET)"
 	rm -f "$(DESTDIR)$(SYSCONFDIR)/cti.conf"
 	rm -rf "$(DESTDIR)$(DATADIR)"

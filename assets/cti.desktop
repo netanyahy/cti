@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Cti
+GenericName=Code Editor
+GenericName[ru]=Редактор кода
+Comment=Edit code in a modal terminal editor
+Comment[ru]=Модальный редактор кода в терминале
+TryExec=cti
+Exec=cti %f
+Terminal=true
+Icon=cti
+Categories=Utility;TextEditor;
+Keywords=code;editor;IDE;
+StartupNotify=false
