@@ -26,7 +26,7 @@ endif
 
 OBJS = $(SRCS:.cpp=.o) $(ASM_SRCS:.S=.o)
 
-.PHONY: all native clean install install-desktop uninstall stats check-conf bench syntax-check tools
+.PHONY: all native clean install install-desktop uninstall stats check-conf bench syntax-check tools sym-report
 
 all: $(TARGET)
 
@@ -99,3 +99,6 @@ syntax-check:
 
 tools:
 	cd tools/cti-index && go build -o ../../cti-index .
+
+sym-report: $(TARGET)
+	nm -S --size-sort $(TARGET) | awk -f scripts/cti_nm_report.awk

@@ -4,5 +4,6 @@
 *.rb linguist-language=Ruby linguist-detectable=true linguist-vendored=false
 *.pl linguist-language=Perl linguist-detectable=true linguist-vendored=false
 *.go linguist-language=Go linguist-detectable=true linguist-vendored=false
+*.awk linguist-language=Awk linguist-detectable=true linguist-vendored=false
 scripts/* linguist-vendored=false linguist-detectable=true
 tools/** linguist-vendored=false linguist-detectable=true

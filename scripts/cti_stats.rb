@@ -11,6 +11,7 @@ GROUPS = {
   "Ruby"     => %w[.rb],
   "Perl"     => %w[.pl],
   "Go"       => %w[.go],
+  "Awk"      => %w[.awk],
   "Build"    => %w[Makefile]
 }.freeze
 
