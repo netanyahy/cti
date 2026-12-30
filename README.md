@@ -2,7 +2,7 @@
 
 <img src="assets/cti.svg" alt="Cti" width="96" height="96">
 
-Быстрая терминальная IDE и модальный редактор кода на **C++17** и **x86_64 Assembly** под лицензией **BSD-3-Clause** без внешних библиотек сборки.
+Быстрая терминальная IDE и модальный редактор кода на **C++17** и **x86_64 Assembly (AVX2 SIMD + `mmap`)** под лицензией **BSD-3-Clause** без внешних библиотек сборки.
 
 ## Основные возможности
 
@@ -23,7 +23,8 @@
   * Вертикальные и горизонтальные сплиты (`:vsplit`, `:split`, `Ctrl+W`).
   * Нечёткий поиск файлов (`Ctrl+P` / `:find`) и поиск по проекту (`:grep` + `Enter`).
   * Git-ветка в статус-лайне, `:git`, `:diff`, статистика проекта `:stats`, закладки (`m`/`M`), комментарии (`gcc`/`gc`), терминал (`:term`).
-* **Встроенный менеджер плагинов (`cti Plug`)**: готовые пакеты (`python`, `c`, `java`, `lua`, `web`, `git-extras`) и GitHub-плагины (`:PlugAdd user/repo`).
+* **Встроенный менеджер плагинов (`cti Plug`)**: готовые пакеты (`python`, `c`, `java`, `lua`, `web`, `git-extras`, `esp32`) и GitHub-плагины (`:PlugAdd user/repo`).
+* **Дополнительные инструменты (`scripts/`, `tools/`)**: индексатор символов `cti-index` (Go), анализатор и бенчмарк (Ruby), аудитор таблиц синтаксиса (Perl) и отчёт ELF-символов (AWK).
 * **Гибкая настройка**: 35+ параметров в `~/.config/cti/cti.conf`, 7 тем (`charcoal`, `obsidian`, `transparent`, `catppuccin`, `tokyonight`, `nord`, `light`) и глобальный акцентный цвет через `cursorline` (`blue`, `orange`, `white`, `#RRGGBB`).
 
 ## Установка и удаление
