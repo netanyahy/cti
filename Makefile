@@ -26,7 +26,7 @@ endif
 
 OBJS = $(SRCS:.cpp=.o) $(ASM_SRCS:.S=.o)
 
-.PHONY: all clean install install-desktop uninstall
+.PHONY: all clean install install-desktop uninstall stats check-conf bench
 
 all: $(TARGET)
 
@@ -80,3 +80,12 @@ uninstall:
 	rm -f "$(DESTDIR)$(SYSCONFDIR)/cti.conf"
 	rm -rf "$(DESTDIR)$(DATADIR)"
 	@echo "Uninstalled cti from $(DESTDIR)$(PREFIX)"
+
+stats:
+	ruby scripts/cti_stats.rb
+
+check-conf:
+	ruby scripts/cti_conf.rb -f cti.conf
+
+bench: $(TARGET)
+	ruby scripts/cti_bench.rb
