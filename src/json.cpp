@@ -16,7 +16,7 @@ static void skip_ws(JParser *jp) {
 }
 
 static JsonVal *jalloc(JsonType t) {
-    JsonVal *v = calloc(1, sizeof(JsonVal));
+    JsonVal *v = static_cast<JsonVal *>(calloc(1, sizeof(JsonVal)));
     if (v) v->type = t;
     return v;
 }
@@ -98,7 +98,7 @@ static JsonVal *parse_array(JParser *jp) {
         if (!elem) break;
         if (v->count >= cap) {
             cap = cap ? cap * 2 : 8;
-            v->items = realloc(v->items, (size_t)cap * sizeof(JsonVal *));
+            v->items = static_cast<JsonVal **>(realloc(v->items, (size_t)cap * sizeof(JsonVal *)));
         }
         v->items[v->count++] = elem;
         skip_ws(jp);
@@ -137,8 +137,8 @@ static JsonVal *parse_object(JParser *jp) {
         }
         if (v->count >= cap) {
             cap = cap ? cap * 2 : 8;
-            v->keys = realloc(v->keys, (size_t)cap * sizeof(char *));
-            v->items = realloc(v->items, (size_t)cap * sizeof(JsonVal *));
+            v->keys = static_cast<char **>(realloc(v->keys, (size_t)cap * sizeof(char *)));
+            v->items = static_cast<JsonVal **>(realloc(v->items, (size_t)cap * sizeof(JsonVal *)));
         }
         v->keys[v->count] = k;
         v->items[v->count] = val;

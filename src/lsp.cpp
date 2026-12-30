@@ -600,7 +600,7 @@ int lsp_poll_events(void) {
             if (srv->rx_len + (int)n + 1 > srv->rx_cap) {
                 int ncap = srv->rx_cap ? srv->rx_cap * 2 : 16384;
                 while (ncap < srv->rx_len + (int)n + 1) ncap *= 2;
-                srv->rx_buf = realloc(srv->rx_buf, (size_t)ncap);
+                srv->rx_buf = static_cast<char *>(realloc(srv->rx_buf, (size_t)ncap));
                 srv->rx_cap = ncap;
             }
             memcpy(srv->rx_buf + srv->rx_len, tmp, (size_t)n);
@@ -631,7 +631,7 @@ int lsp_poll_events(void) {
             int hdr_bytes = (int)(hdr_end - srv->rx_buf) + 4;
             if (srv->rx_len < hdr_bytes + content_len) break;
 
-            char *body = malloc((size_t)content_len + 1);
+            char *body = static_cast<char *>(malloc((size_t)content_len + 1));
             memcpy(body, srv->rx_buf + hdr_bytes, (size_t)content_len);
             body[content_len] = '\0';
 

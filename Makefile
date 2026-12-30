@@ -1,4 +1,4 @@
-CC ?= cc
+CXX ?= g++
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share/cti
@@ -6,32 +6,43 @@ SYSCONFDIR ?= $(PREFIX)/etc
 ICONDIR ?= $(PREFIX)/share/icons/hicolor/scalable/apps
 APPDIR ?= $(PREFIX)/share/applications
 
-CFLAGS ?= -O2 -Wall -Wextra
+CXXFLAGS ?= -O2 -Wall -Wextra
 CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -D__BSD_VISIBLE=1 -DSYSCONFDIR='"$(SYSCONFDIR)"' -DDATADIR='"$(DATADIR)"'
 LDFLAGS ?=
 
+UNAME_M := $(shell uname -m)
+
 TARGET = cti
-SRCS = src/main.c src/terminal.c src/config.c src/buffer.c src/syntax.c \
-       src/tree.c src/ui.c src/commands.c src/plugins.c src/tools.c \
-       src/autocomplete.c src/json.c src/lsp.c src/discord_rpc.c
-OBJS = $(SRCS:.c=.o)
+SRCS = src/main.cpp src/terminal.cpp src/config.cpp src/buffer.cpp src/syntax.cpp \
+       src/tree.cpp src/ui.cpp src/commands.cpp src/plugins.cpp src/tools.cpp \
+       src/autocomplete.cpp src/json.cpp src/lsp.cpp src/discord_rpc.cpp
+ASM_SRCS =
+ifeq ($(UNAME_M),x86_64)
+ASM_SRCS += src/utf8_x86_64.S
+endif
+ifeq ($(UNAME_M),amd64)
+ASM_SRCS += src/utf8_x86_64.S
+endif
+
+OBJS = $(SRCS:.cpp=.o) $(ASM_SRCS:.S=.o)
 
 .PHONY: all clean install install-desktop uninstall
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $(OBJS) -o $@ $(LDFLAGS)
+	$(CXX) $(CXXFLAGS) $(OBJS) -o $@ $(LDFLAGS)
 
-.SUFFIXES: .c .o
+$(SRCS:.cpp=.o): src/state.h
 
-$(OBJS): src/state.h
+%.o: %.cpp
+	$(CXX) -std=c++17 $(CXXFLAGS) $(CPPFLAGS) -c $< -o $@
 
-.c.o:
-	$(CC) -std=c11 $(CFLAGS) $(CPPFLAGS) -c $< -o $@
+%.o: %.S
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(OBJS) src/*.o $(TARGET)
 
 install-desktop:
 	install -d "$(DESTDIR)$(ICONDIR)" "$(DESTDIR)$(APPDIR)"

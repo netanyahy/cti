@@ -10,7 +10,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-int utf8_char_len(unsigned char c) {
+#if !defined(__x86_64__)
+extern "C" int utf8_char_len(unsigned char c) {
     if (c < 0x80) return 1;
     if ((c & 0xE0) == 0xC0) return 2;
     if ((c & 0xF0) == 0xE0) return 3;
@@ -18,7 +19,7 @@ int utf8_char_len(unsigned char c) {
     return 1;
 }
 
-int utf8_prev_idx(const char *s, int pos) {
+extern "C" int utf8_prev_idx(const char *s, int pos) {
     if (pos <= 0) return 0;
     int p = pos - 1;
     while (p > 0 && (((unsigned char)s[p] & 0xC0) == 0x80)) {
@@ -27,29 +28,31 @@ int utf8_prev_idx(const char *s, int pos) {
     return p;
 }
 
-int utf8_next_idx(const char *s, int size, int pos) {
+extern "C" int utf8_next_idx(const char *s, int size, int pos) {
     if (pos >= size) return size;
     int step = utf8_char_len((unsigned char)s[pos]);
     if (pos + step > size) return size;
     return pos + step;
 }
 
-int utf8_str_width(const char *s, int bytes) {
-    int w = 0;
-    int i = 0;
+extern "C" int cti_asm_utf8_str_width(const char *s, int bytes, int tab_size) {
+    int ts = tab_size > 0 ? tab_size : 4;
+    int w = 0, i = 0;
     while (i < bytes) {
         unsigned char c = (unsigned char)s[i];
         int clen = utf8_char_len(c);
         if (i + clen > bytes) clen = bytes - i;
-        if (c == '\t') {
-            int ts = E.cfg.tab_size > 0 ? E.cfg.tab_size : 4;
-            w += ts - (w % ts);
-        } else {
-            w += (clen == 4) ? 2 : 1;
-        }
+        if (c == '\t') w += ts - (w % ts);
+        else w += (clen == 4) ? 2 : 1;
         i += clen;
     }
     return w;
+}
+#endif
+
+int utf8_str_width(const char *s, int bytes) {
+    int ts = E.cfg.tab_size > 0 ? E.cfg.tab_size : 4;
+    return cti_asm_utf8_str_width(s, bytes, ts);
 }
 
 int buf_cx_to_rx(Buffer *b, int cy, int cx) {
@@ -63,7 +66,7 @@ static void line_ensure_cap(Line *ln, int needed) {
     if (needed <= ln->cap) return;
     int ncap = ln->cap ? ln->cap * 2 : (needed < 16 ? 16 : needed);
     while (ncap < needed) ncap *= 2;
-    char *nc = realloc(ln->chars, (size_t)ncap);
+    char *nc = static_cast<char *>(realloc(ln->chars, (size_t)ncap));
     if (!nc) return;
     ln->chars = nc;
     ln->cap = ncap;
@@ -73,7 +76,7 @@ static void buf_ensure_lines(Buffer *b, int needed) {
     if (needed <= b->cap_lines) return;
     int ncap = b->cap_lines ? b->cap_lines * 2 : 32;
     while (ncap < needed) ncap *= 2;
-    Line *nl = realloc(b->lines, (size_t)ncap * sizeof(Line));
+    Line *nl = static_cast<Line *>(realloc(b->lines, (size_t)ncap * sizeof(Line)));
     if (!nl) return;
     b->lines = nl;
     b->cap_lines = ncap;
@@ -96,7 +99,7 @@ static void redo_clear(Buffer *b) {
 static void redo_push_act(Buffer *b, UndoAction u) {
     if (b->redo_len >= b->redo_cap) {
         int ncap = b->redo_cap ? b->redo_cap * 2 : 128;
-        UndoAction *na = realloc(b->redo, (size_t)ncap * sizeof(UndoAction));
+        UndoAction *na = static_cast<UndoAction *>(realloc(b->redo, (size_t)ncap * sizeof(UndoAction)));
         if (!na) {
             free(u.text);
             return;
@@ -116,7 +119,7 @@ static void undo_push_act(Buffer *b, UndoAction u) {
     }
     if (b->undo_len >= b->undo_cap) {
         int ncap = b->undo_cap ? b->undo_cap * 2 : 128;
-        UndoAction *na = realloc(b->undo, (size_t)ncap * sizeof(UndoAction));
+        UndoAction *na = static_cast<UndoAction *>(realloc(b->undo, (size_t)ncap * sizeof(UndoAction)));
         if (!na) {
             free(u.text);
             return;
@@ -136,7 +139,7 @@ static void undo_push(Buffer *b, UndoKind kind, int row, int col, const char *te
     u.col = col;
     u.len = len;
     if (text && len > 0) {
-        u.text = malloc((size_t)len + 1);
+        u.text = static_cast<char *>(malloc((size_t)len + 1));
         if (u.text) {
             memcpy(u.text, text, (size_t)len);
             u.text[len] = '\0';
@@ -250,7 +253,7 @@ static int read_undo_rec(FILE *fp, UndoAction *u) {
     u->len = (int)meta[3];
     u->text = NULL;
     if (u->len > 0) {
-        u->text = malloc((size_t)u->len + 1);
+        u->text = static_cast<char *>(malloc((size_t)u->len + 1));
         if (!u->text) return 0;
         if (fread(u->text, 1, (size_t)u->len, fp) != (size_t)u->len) {
             free(u->text);
@@ -719,7 +722,7 @@ void buf_insert_newline(Buffer *b) {
     indent[ind_len] = '\0';
 
     int tail_len = ln->size - b->cx;
-    char *new_line = malloc((size_t)ind_len + (size_t)tail_len + 1);
+    char *new_line = static_cast<char *>(malloc((size_t)ind_len + (size_t)tail_len + 1));
     if (!new_line) return;
     if (ind_len > 0) memcpy(new_line, indent, (size_t)ind_len);
     if (tail_len > 0) memcpy(new_line + ind_len, ln->chars + b->cx, (size_t)tail_len);
@@ -791,7 +794,7 @@ void buf_delete_line(Buffer *b, int row) {
     if (row < 0 || row >= b->num_lines) return;
     Line *ln = &b->lines[row];
     free(E.clipboard);
-    E.clipboard = malloc((size_t)ln->size + 2);
+    E.clipboard = static_cast<char *>(malloc((size_t)ln->size + 2));
     if (E.clipboard) {
         memcpy(E.clipboard, ln->chars, (size_t)ln->size);
         E.clipboard[ln->size] = '\n';
@@ -869,7 +872,7 @@ void buf_delete_range(Buffer *b, int sr, int sc, int er, int ec, int copy_to_cli
     int tail_len = b->lines[er].size - ec;
     char *tail = NULL;
     if (tail_len > 0) {
-        tail = malloc((size_t)tail_len + 1);
+        tail = static_cast<char *>(malloc((size_t)tail_len + 1));
         if (tail) {
             memcpy(tail, b->lines[er].chars + ec, (size_t)tail_len);
             tail[tail_len] = '\0';
@@ -990,7 +993,7 @@ void buf_undo(Buffer *b) {
             if (u.row >= 0 && u.row < b->num_lines && !u.text) {
                 Line *ln = &b->lines[u.row];
                 u.len = ln->size;
-                u.text = malloc((size_t)ln->size + 1);
+                u.text = static_cast<char *>(malloc((size_t)ln->size + 1));
                 if (u.text) {
                     if (ln->size > 0) memcpy(u.text, ln->chars, (size_t)ln->size);
                     u.text[ln->size] = '\0';
@@ -1035,7 +1038,7 @@ void buf_redo(Buffer *b) {
             int tail = ln->size - u.col;
             if (tail < 0) tail = 0;
             int ind_len = u.len;
-            char *nl = malloc((size_t)ind_len + (size_t)tail + 1);
+            char *nl = static_cast<char *>(malloc((size_t)ind_len + (size_t)tail + 1));
             if (nl) {
                 if (ind_len > 0 && u.text) memcpy(nl, u.text, (size_t)ind_len);
                 if (tail > 0) memcpy(nl + ind_len, ln->chars + u.col, (size_t)tail);

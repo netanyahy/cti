@@ -425,10 +425,17 @@ int config_parse_color(const char *val, Color *out);
 void config_apply_cursorline(Config *cfg, const char *val);
 void theme_apply_accent(Theme *t, Color c);
 
-/* buffer.c */
+/* buffer.cpp + utf8_x86_64.S */
+#ifdef __cplusplus
+extern "C" {
+#endif
 int utf8_char_len(unsigned char c);
 int utf8_prev_idx(const char *s, int pos);
 int utf8_next_idx(const char *s, int size, int pos);
+int cti_asm_utf8_str_width(const char *s, int bytes, int tab_size);
+#ifdef __cplusplus
+}
+#endif
 int utf8_str_width(const char *s, int bytes);
 int buf_cx_to_rx(Buffer *b, int cy, int cx);
 void line_set_diag(Line *ln, int level, const char *msg);

@@ -128,7 +128,8 @@ int syntax_detect(const char *filename) {
         return SYN_SHELL;
 
     if (has_ext(base, ".c") || has_ext(base, ".h") ||
-        has_ext(base, ".cpp") || has_ext(base, ".hpp") || has_ext(base, ".cc"))
+        has_ext(base, ".cpp") || has_ext(base, ".hpp") || has_ext(base, ".cc") ||
+        has_ext(base, ".ino"))
         return SYN_C;
     if (has_ext(base, ".py"))
         return SYN_PYTHON;
@@ -422,7 +423,7 @@ void syntax_update_line(Buffer *b, int row) {
 
     if (ln->hl_cap < ln->size + 1) {
         int ncap = ln->size + 32;
-        unsigned char *nh = realloc(ln->hl, (size_t)ncap);
+        unsigned char *nh = static_cast<unsigned char *>(realloc(ln->hl, (size_t)ncap));
         if (!nh) {
             free(ln->hl);
             ln->hl = NULL;

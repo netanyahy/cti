@@ -164,7 +164,8 @@ static RpcLangInfo detect_lang_info(const char *base) {
     if (ext_is(base, ".html") || ext_is(base, ".htm")) return (RpcLangInfo){ "HTML", "html-5--v1" };
     if (ext_is(base, ".css") || ext_is(base, ".scss") || ext_is(base, ".sass")) return (RpcLangInfo){ "CSS", "css3" };
     if (ext_is(base, ".cpp") || ext_is(base, ".cc") || ext_is(base, ".cxx") ||
-        ext_is(base, ".hpp") || ext_is(base, ".hh") || ext_is(base, ".hxx")) return (RpcLangInfo){ "C++", "c-plus-plus-logo" };
+        ext_is(base, ".hpp") || ext_is(base, ".hh") || ext_is(base, ".hxx") ||
+        ext_is(base, ".ino")) return (RpcLangInfo){ "C++", "c-plus-plus-logo" };
     if (ext_is(base, ".c") || ext_is(base, ".h")) return (RpcLangInfo){ "C", "c-programming" };
     if (ext_is(base, ".go")) return (RpcLangInfo){ "Go", "golang" };
     if (ext_is(base, ".rs")) return (RpcLangInfo){ "Rust", "rust" };
@@ -256,7 +257,7 @@ void discord_rpc_poll(void) {
     int changed = (strcmp(details, g_last_details) != 0 || strcmp(state, g_last_state) != 0);
     if (!changed && (now - g_rpc_last_send) < 15) return;
 
-    char edetails[320], estate[320], elarge_text[192], payload[1280];
+    char edetails[320], estate[320], elarge_text[192], payload[1536];
     rpc_json_escape(details, edetails, sizeof(edetails));
     rpc_json_escape(state, estate, sizeof(estate));
     rpc_json_escape(large_text, elarge_text, sizeof(elarge_text));

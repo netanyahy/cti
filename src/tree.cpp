@@ -26,7 +26,7 @@ static int cmp_entries(const void *a, const void *b) {
 static void tree_push_node(const char *name, const char *path, int is_dir, int expanded, int depth) {
     if (E.tree_len >= E.tree_cap) {
         int ncap = E.tree_cap ? E.tree_cap * 2 : 64;
-        TreeNode *nt = realloc(E.tree, (size_t)ncap * sizeof(TreeNode));
+        TreeNode *nt = static_cast<TreeNode *>(realloc(E.tree, (size_t)ncap * sizeof(TreeNode)));
         if (!nt) return;
         E.tree = nt;
         E.tree_cap = ncap;
@@ -77,7 +77,7 @@ static void scan_dir(const char *dir_path, int depth, char **expanded_paths, int
 
         if (count >= cap) {
             cap = cap ? cap * 2 : 32;
-            entries = realloc(entries, (size_t)cap * sizeof(DirEntry));
+            entries = static_cast<DirEntry *>(realloc(entries, (size_t)cap * sizeof(DirEntry)));
         }
         entries[count].name = strdup(ent->d_name);
         entries[count].path = strdup(full);
@@ -122,7 +122,7 @@ void tree_refresh(void) {
 
     for (int i = 0; i < E.tree_len; i++) {
         if (E.tree[i].is_dir && E.tree[i].expanded) {
-            exp_paths = realloc(exp_paths, (size_t)(exp_count + 1) * sizeof(char *));
+            exp_paths = static_cast<char **>(realloc(exp_paths, (size_t)(exp_count + 1) * sizeof(char *)));
             exp_paths[exp_count++] = strdup(E.tree[i].path);
         }
     }

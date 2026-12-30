@@ -393,7 +393,7 @@ static int ci_contains(const char *hay, const char *needle) {
 }
 
 void tools_fuzzy_find(void) {
-    char (*files)[512] = malloc(512 * 512);
+    char (*files)[512] = static_cast<char (*)[512]>(malloc(512 * 512));
     if (!files) return;
     int fcount = 0;
     collect_files(E.root_dir, "", files, &fcount, 512);
@@ -619,7 +619,7 @@ void tools_toggle_comment(Buffer *b, int start_row, int end_row) {
 void tools_duplicate_line(Buffer *b) {
     if (!b || b->cy < 0 || b->cy >= b->num_lines) return;
     Line *ln = &b->lines[b->cy];
-    char *copy = malloc((size_t)ln->size + 1);
+    char *copy = static_cast<char *>(malloc((size_t)ln->size + 1));
     if (!copy) return;
     memcpy(copy, ln->chars, (size_t)ln->size);
     copy[ln->size] = '\0';

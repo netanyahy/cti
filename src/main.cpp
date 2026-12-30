@@ -1460,7 +1460,7 @@ static void print_usage(void) {
 int main(int argc, char **argv) {
     int tree_flag = 0; /* 0 = auto, 1 = force open (-ot), -1 = force hide (-ht) */
     const char *explicit_dir = NULL;
-    const char **file_args = malloc((size_t)(argc > 0 ? argc : 1) * sizeof(char *));
+    const char **file_args = static_cast<const char **>(malloc((size_t)(argc > 0 ? argc : 1) * sizeof(char *)));
     int n_files = 0;
     int stop_opts = 0;
 

@@ -220,7 +220,7 @@ void ab_append(Abuf *ab, const char *s, int len) {
     if (ab->len + len > ab->cap) {
         int new_cap = ab->cap ? ab->cap * 2 : 4096;
         while (new_cap < ab->len + len) new_cap *= 2;
-        char *nb = realloc(ab->b, (size_t)new_cap);
+        char *nb = static_cast<char *>(realloc(ab->b, (size_t)new_cap));
         if (!nb) return;
         ab->b = nb;
         ab->cap = new_cap;
