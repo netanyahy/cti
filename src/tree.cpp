@@ -292,7 +292,7 @@ void tree_rename_selected(void) {
                 free(E.buffers[i].filename);
                 E.buffers[i].filename = strdup(dst);
                 E.buffers[i].syntax_id = syntax_detect(dst);
-                syntax_update_all(&E.buffers[i]);
+                syntax_invalidate_from(&E.buffers[i], 0);
             }
         }
         editor_set_status("Renamed to: %s", new_name);

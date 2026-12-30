@@ -390,7 +390,7 @@ static void buf_raw_insert_line(Buffer *b, int at, const char *s, int len) {
     ln->chars[len] = '\0';
     ln->size = len;
     b->num_lines++;
-    syntax_update_line(b, at);
+    syntax_invalidate_from(b, at);
 }
 
 static void buf_raw_free_line(Line *ln) {
@@ -405,6 +405,7 @@ static void buf_raw_del_line(Buffer *b, int at) {
     buf_raw_free_line(&b->lines[at]);
     memmove(&b->lines[at], &b->lines[at + 1], (size_t)(b->num_lines - at - 1) * sizeof(Line));
     b->num_lines--;
+    syntax_invalidate_from(b, at);
 }
 
 static void line_raw_insert(Buffer *b, int row, int col, const char *s, int len) {
@@ -415,7 +416,7 @@ static void line_raw_insert(Buffer *b, int row, int col, const char *s, int len)
     memmove(ln->chars + col + len, ln->chars + col, (size_t)(ln->size - col + 1));
     memcpy(ln->chars + col, s, (size_t)len);
     ln->size += len;
-    syntax_update_line(b, row);
+    syntax_invalidate_from(b, row);
 }
 
 static void line_raw_delete(Buffer *b, int row, int col, int len) {
@@ -424,7 +425,7 @@ static void line_raw_delete(Buffer *b, int row, int col, int len) {
     if (col + len > ln->size) len = ln->size - col;
     memmove(ln->chars + col, ln->chars + col + len, (size_t)(ln->size - col - len + 1));
     ln->size -= len;
-    syntax_update_line(b, row);
+    syntax_invalidate_from(b, row);
 }
 
 void buf_raw_insert_at(Buffer *b, int row, int col, const char *s, int len) {
@@ -535,7 +536,6 @@ int buf_open(const char *filename) {
                                 ln->size = (int)linelen;
                             }
                             ln->crlf = has_lf ? crlf : b->default_crlf;
-                            syntax_update_line(b, b->num_lines - 1);
 
                             off += rel_lf + (has_lf ? 1 : 0);
                         }
@@ -631,7 +631,7 @@ int buf_save(Buffer *b, const char *new_name) {
         free(b->filename);
         b->filename = strdup(new_name);
         b->syntax_id = syntax_detect(b->filename);
-        syntax_update_all(b);
+        syntax_invalidate_from(b, 0);
     }
     if (!b->filename) {
         editor_set_status("No file name (use :w filename)");
@@ -728,7 +728,7 @@ void buf_insert_bytes(Buffer *b, const char *s, int len) {
         int det = syntax_detect_from_content(b);
         if (det != SYN_NONE) {
             b->syntax_id = det;
-            syntax_update_all(b);
+            syntax_invalidate_from(b, 0);
         }
     }
     lsp_on_buf_change(buf_find_idx(b));
@@ -806,7 +806,7 @@ void buf_insert_newline(Buffer *b) {
     /* Truncate current line */
     ln->size = b->cx;
     ln->chars[b->cx] = '\0';
-    syntax_update_line(b, b->cy);
+    syntax_invalidate_from(b, b->cy);
 
     buf_raw_insert_line(b, b->cy + 1, new_line, ind_len + tail_len);
     free(new_line);
@@ -1052,7 +1052,7 @@ void buf_undo(Buffer *b) {
             ln = &b->lines[u.row]; /* Insertion can reallocate the array. */
             ln->size = u.col;
             ln->chars[u.col] = '\0';
-            syntax_update_line(b, u.row);
+            syntax_invalidate_from(b, u.row);
             b->cy = u.row + 1;
             b->cx = 0;
             break;
@@ -1118,7 +1118,7 @@ void buf_redo(Buffer *b) {
                 nl[ind_len + tail] = '\0';
                 ln->size = u.col;
                 ln->chars[u.col] = '\0';
-                syntax_update_line(b, u.row);
+                syntax_invalidate_from(b, u.row);
                 buf_raw_insert_line(b, u.row + 1, nl, ind_len + tail);
                 free(nl);
             }

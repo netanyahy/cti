@@ -1,4 +1,4 @@
-# `cti` v3.0 — Full User & Configuration Guide
+# `cti` v3.0.1 — Full User & Configuration Guide
 
 **`cti`** is a fast terminal IDE and modal code editor written in pure C11 under the **BSD-3-Clause** license with zero third-party build dependencies. It combines modal operator grammar, an asynchronous JSON-RPC 2.0 LSP client, file explorer sidebar, buffer tabs, split panes, code runner, and a built-in plugin manager.
 

@@ -419,7 +419,7 @@ static void syntax_update_conf_line(Line *ln) {
     }
 }
 
-void syntax_update_line(Buffer *b, int row) {
+static void highlight_line(Buffer *b, int row) {
     if (row < 0 || row >= b->num_lines) return;
     Line *ln = &b->lines[row];
 
@@ -715,16 +715,19 @@ void syntax_update_line(Buffer *b, int row) {
         i++;
     }
 
-    int changed = (ln->hl_open_comment != ml_state);
     ln->hl_open_comment = ml_state;
-    if (changed && row + 1 < b->num_lines) {
-        syntax_update_line(b, row + 1);
-    }
 }
 
-void syntax_update_all(Buffer *b) {
-    for (int i = 0; i < b->num_lines; i++) {
-        syntax_update_line(b, i);
+void syntax_invalidate_from(Buffer *b, int row) {
+    if (row >= 0 && row < b->hl_valid_rows) b->hl_valid_rows = row;
+}
+
+void syntax_ensure_line(Buffer *b, int row) {
+    if (row < 0 || row >= b->num_lines) return;
+    // Earlier lines carry multiline comment/string state across viewport jumps.
+    while (b->hl_valid_rows <= row) {
+        highlight_line(b, b->hl_valid_rows);
+        ++b->hl_valid_rows;
     }
 }
 

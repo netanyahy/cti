@@ -283,7 +283,7 @@ void cmd_execute(const char *raw) {
         while (*arg && isspace((unsigned char)*arg)) arg++;
         b->syntax_id = syntax_id_from_name(arg);
         b->syntax_manual = 1;
-        syntax_update_all(b);
+        syntax_invalidate_from(b, 0);
         editor_set_status("Language set to: %s", syntax_name(b->syntax_id));
         return;
     }

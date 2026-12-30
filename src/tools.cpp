@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -459,22 +460,56 @@ void tools_fuzzy_find(void) {
     free(files);
 }
 
+// Read only small regular files. Never block on a FIFO named .git or HEAD.
+static bool git_read_line(const std::string &path, std::string &line) {
+    int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) return false;
+    struct stat st;
+    char data[4096];
+    ssize_t n = (fstat(fd, &st) == 0 && S_ISREG(st.st_mode))
+        ? read(fd, data, sizeof(data)) : -1;
+    close(fd);
+    if (n <= 0 || n == (ssize_t)sizeof(data)) return false;
+    line.assign(data, (size_t)n);
+    while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+    for (unsigned char c : line) if (c < 32 || c == 127) return false;
+    return !line.empty();
+}
+
 void tools_refresh_git_branch(void) {
     E.git_branch[0] = '\0';
     if (!E.cfg.git_branch) return;
 
-    char cmd[1500];
-    snprintf(cmd, sizeof(cmd),
-             "git -C '%s' rev-parse --abbrev-ref HEAD 2>/dev/null", E.root_dir);
-    FILE *fp = popen(cmd, "r");
-    if (!fp) return;
-    if (fgets(E.git_branch, sizeof(E.git_branch), fp)) {
-        size_t l = strlen(E.git_branch);
-        while (l > 0 && (E.git_branch[l - 1] == '\n' || E.git_branch[l - 1] == '\r')) {
-            E.git_branch[--l] = '\0';
+    // tree_init resolves root_dir to an absolute path.
+    std::string dir = E.root_dir;
+    while (!dir.empty()) {
+        std::string git = dir + "/.git";
+        struct stat st;
+        if (stat(git.c_str(), &st) == 0) {
+            if (S_ISREG(st.st_mode)) {
+                // Worktrees and submodules can point to an external git directory.
+                std::string link;
+                if (!git_read_line(git, link) || link.compare(0, 8, "gitdir: ") != 0) return;
+                git = link.substr(8);
+                if (git.empty()) return;
+                if (git[0] != '/') git = dir + "/" + git;
+            } else if (!S_ISDIR(st.st_mode)) return;
+
+            std::string head;
+            if (!git_read_line(git + "/HEAD", head)) return;
+            constexpr char prefix[] = "ref: refs/heads/";
+            if (head.compare(0, sizeof(prefix) - 1, prefix) == 0)
+                snprintf(E.git_branch, sizeof(E.git_branch), "%s", head.c_str() + sizeof(prefix) - 1);
+            else if ((head.size() == 40 || head.size() == 64) &&
+                     head.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos)
+                strcpy(E.git_branch, "HEAD");
+            return;
         }
+        if (dir == "/") break;
+        size_t slash = dir.rfind('/');
+        if (slash == std::string::npos) break;
+        dir.resize(slash ? slash : 1);
     }
-    pclose(fp);
 }
 
 void tools_git_status(void) {
@@ -654,7 +689,7 @@ void tools_move_lines(Buffer *b, int start_row, int end_row, int dir) {
         b->vis_sy++;
     }
     b->dirty++;
-    syntax_update_all(b);
+    syntax_invalidate_from(b, dir < 0 ? start_row - 1 : start_row);
 }
 
 void tools_toggle_bookmark(Buffer *b, int row) {
@@ -863,7 +898,7 @@ void tools_format_buffer(Buffer *b) {
             }
             if (ln->size != orig) {
                 ln->chars[ln->size] = '\0';
-                syntax_update_line(b, r);
+                syntax_invalidate_from(b, r);
                 fixed++;
             }
         }

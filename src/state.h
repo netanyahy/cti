@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define CTI_VERSION "3.0"
+#define CTI_VERSION "3.0.1"
 #define CTRL_KEY(k) ((k) & 0x1f)
 #define MAX_BUFFERS 32
 #define MAX_PLUGINS 32
@@ -218,6 +218,7 @@ typedef struct {
     char *filename;
     Line *lines;
     int num_lines;
+    int hl_valid_rows; /* Number of consecutive highlighted lines from row 0. */
     int cap_lines;
     int default_crlf;
     int omit_final_newline;
@@ -546,8 +547,8 @@ int syntax_detect(const char *filename);
 int syntax_detect_from_content(Buffer *b);
 int syntax_id_from_name(const char *name);
 const char *syntax_name(int syntax_id);
-void syntax_update_line(Buffer *b, int row);
-void syntax_update_all(Buffer *b);
+void syntax_ensure_line(Buffer *b, int row);
+void syntax_invalidate_from(Buffer *b, int row);
 Color syntax_color(HlType hl);
 
 /* tree.c */

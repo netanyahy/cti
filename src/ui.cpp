@@ -285,6 +285,7 @@ static void draw_editor_row(Abuf *ab, Buffer *b, int is_active_pane, int rel_row
         return;
     }
 
+    syntax_ensure_line(b, file_row);
     Line *ln = &b->lines[file_row];
 
     /* Gutter */
