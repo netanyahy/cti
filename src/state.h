@@ -641,4 +641,16 @@ void lsp_request_rename(int buf_idx, const char *new_name);
 int lsp_poll_events(void);
 void lsp_status_report(void);
 
+/* simd_x86_64.S (AVX2 with runtime CPUID + scalar fallback) */
+#ifdef __cplusplus
+extern "C" {
+#endif
+int cti_asm_simd_has_avx2(void);
+size_t cti_asm_simd_count_lf(const char *buf, size_t len);
+size_t cti_asm_simd_find_byte(const char *buf, size_t len, unsigned char ch);
+int cti_asm_simd_is_ascii(const char *buf, size_t len);
+#ifdef __cplusplus
+}
+#endif
+
 #endif /* CTI_STATE_H */

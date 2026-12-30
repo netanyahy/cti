@@ -6,9 +6,9 @@ SYSCONFDIR ?= $(PREFIX)/etc
 ICONDIR ?= $(PREFIX)/share/icons/hicolor/scalable/apps
 APPDIR ?= $(PREFIX)/share/applications
 
-CXXFLAGS ?= -O2 -Wall -Wextra
+CXXFLAGS ?= -O3 -flto=auto -fno-exceptions -fno-rtti -fomit-frame-pointer -Wall -Wextra
 CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -D__BSD_VISIBLE=1 -DSYSCONFDIR='"$(SYSCONFDIR)"' -DDATADIR='"$(DATADIR)"'
-LDFLAGS ?=
+LDFLAGS ?= -flto=auto
 
 UNAME_M := $(shell uname -m)
 
@@ -18,17 +18,21 @@ SRCS = src/main.cpp src/terminal.cpp src/config.cpp src/buffer.cpp src/syntax.cp
        src/autocomplete.cpp src/json.cpp src/lsp.cpp src/discord_rpc.cpp
 ASM_SRCS =
 ifeq ($(UNAME_M),x86_64)
-ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S src/ui_x86_64.S src/json_x86_64.S src/search_x86_64.S src/codec_x86_64.S src/edit_x86_64.S src/diff_x86_64.S src/key_x86_64.S
+ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S src/ui_x86_64.S src/json_x86_64.S src/search_x86_64.S src/codec_x86_64.S src/edit_x86_64.S src/diff_x86_64.S src/key_x86_64.S src/simd_x86_64.S
 endif
 ifeq ($(UNAME_M),amd64)
-ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S src/ui_x86_64.S src/json_x86_64.S src/search_x86_64.S src/codec_x86_64.S src/edit_x86_64.S src/diff_x86_64.S src/key_x86_64.S
+ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S src/ui_x86_64.S src/json_x86_64.S src/search_x86_64.S src/codec_x86_64.S src/edit_x86_64.S src/diff_x86_64.S src/key_x86_64.S src/simd_x86_64.S
 endif
 
 OBJS = $(SRCS:.cpp=.o) $(ASM_SRCS:.S=.o)
 
-.PHONY: all clean install install-desktop uninstall stats check-conf bench syntax-check tools
+.PHONY: all native clean install install-desktop uninstall stats check-conf bench syntax-check tools
 
 all: $(TARGET)
+
+native:
+	$(MAKE) clean
+	$(MAKE) CXXFLAGS="-O3 -march=native -mtune=native -flto=auto -fno-exceptions -fno-rtti -fomit-frame-pointer -Wall -Wextra" LDFLAGS="-flto=auto" $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) $(OBJS) -o $@ $(LDFLAGS)

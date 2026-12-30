@@ -2,11 +2,13 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -47,6 +49,21 @@ extern "C" int cti_asm_utf8_str_width(const char *s, int bytes, int tab_size) {
         i += clen;
     }
     return w;
+}
+
+extern "C" int cti_asm_simd_has_avx2(void) { return 0; }
+extern "C" size_t cti_asm_simd_count_lf(const char *buf, size_t len) {
+    size_t n = 0;
+    for (size_t i = 0; i < len; i++) if (buf[i] == '\n') n++;
+    return n;
+}
+extern "C" size_t cti_asm_simd_find_byte(const char *buf, size_t len, unsigned char ch) {
+    const void *p = memchr(buf, ch, len);
+    return p ? (size_t)((const char *)p - buf) : len;
+}
+extern "C" int cti_asm_simd_is_ascii(const char *buf, size_t len) {
+    for (size_t i = 0; i < len; i++) if ((unsigned char)buf[i] >= 0x80) return 0;
+    return 1;
 }
 #endif
 
@@ -477,24 +494,80 @@ int buf_open(const char *filename) {
         b->filename = strdup(filename);
         b->syntax_id = syntax_detect(filename);
 
-        FILE *fp = fopen(filename, "rb");
-        if (fp) {
-            char *line = NULL;
-            size_t cap = 0;
-            ssize_t linelen;
-            b->omit_final_newline = 1; /* An existing empty file stays empty. */
-            while ((linelen = getline(&line, &cap, fp)) != -1) {
-                int has_lf = linelen > 0 && line[linelen - 1] == '\n';
-                if (has_lf) linelen--;
-                int crlf = has_lf && linelen > 0 && line[linelen - 1] == '\r';
-                if (crlf) linelen--;
-                if (b->num_lines == 0) b->default_crlf = crlf;
-                b->omit_final_newline = !has_lf;
-                buf_raw_insert_line(b, b->num_lines, line, (int)linelen);
-                if (has_lf) b->lines[b->num_lines - 1].crlf = crlf;
+        int used_mmap = 0;
+        int fd = open(filename, O_RDONLY);
+        if (fd >= 0) {
+            struct stat st;
+            if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) {
+                used_mmap = 1;
+                b->omit_final_newline = 1; /* An existing empty file stays empty. */
+                if (st.st_size > 0) {
+                    size_t fsz = (size_t)st.st_size;
+                    void *mapped = mmap(NULL, fsz, PROT_READ, MAP_PRIVATE, fd, 0);
+                    if (mapped != MAP_FAILED) {
+#ifdef MADV_SEQUENTIAL
+                        madvise(mapped, fsz, MADV_SEQUENTIAL);
+#endif
+                        const char *data = static_cast<const char *>(mapped);
+                        size_t lf_count = cti_asm_simd_count_lf(data, fsz);
+                        int est_lines = (int)lf_count + 2;
+                        if (est_lines > 0) buf_ensure_lines(b, est_lines);
+
+                        size_t off = 0;
+                        while (off < fsz) {
+                            size_t rem = fsz - off;
+                            size_t rel_lf = cti_asm_simd_find_byte(data + off, rem, '\n');
+                            int has_lf = (rel_lf < rem);
+                            size_t linelen = rel_lf;
+                            int crlf = has_lf && linelen > 0 && data[off + linelen - 1] == '\r';
+                            if (crlf) linelen--;
+                            if (b->num_lines == 0) b->default_crlf = crlf;
+                            b->omit_final_newline = !has_lf;
+
+                            buf_ensure_lines(b, b->num_lines + 1);
+                            Line *ln = &b->lines[b->num_lines++];
+                            memset(ln, 0, sizeof(Line));
+                            ln->cap = (int)linelen + 1;
+                            ln->chars = static_cast<char *>(malloc((size_t)ln->cap));
+                            if (ln->chars) {
+                                if (linelen > 0) memcpy(ln->chars, data + off, linelen);
+                                ln->chars[linelen] = '\0';
+                                ln->size = (int)linelen;
+                            }
+                            ln->crlf = has_lf ? crlf : b->default_crlf;
+                            syntax_update_line(b, b->num_lines - 1);
+
+                            off += rel_lf + (has_lf ? 1 : 0);
+                        }
+                        munmap(mapped, fsz);
+                    } else {
+                        used_mmap = 0;
+                    }
+                }
             }
-            free(line);
-            fclose(fp);
+            close(fd);
+        }
+
+        if (!used_mmap) {
+            FILE *fp = fopen(filename, "rb");
+            if (fp) {
+                char *line = NULL;
+                size_t cap = 0;
+                ssize_t linelen;
+                b->omit_final_newline = 1; /* An existing empty file stays empty. */
+                while ((linelen = getline(&line, &cap, fp)) != -1) {
+                    int has_lf = linelen > 0 && line[linelen - 1] == '\n';
+                    if (has_lf) linelen--;
+                    int crlf = has_lf && linelen > 0 && line[linelen - 1] == '\r';
+                    if (crlf) linelen--;
+                    if (b->num_lines == 0) b->default_crlf = crlf;
+                    b->omit_final_newline = !has_lf;
+                    buf_raw_insert_line(b, b->num_lines, line, (int)linelen);
+                    if (has_lf) b->lines[b->num_lines - 1].crlf = crlf;
+                }
+                free(line);
+                fclose(fp);
+            }
         }
     }
 
