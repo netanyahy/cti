@@ -1,6 +1,8 @@
 *.cpp linguist-language=C++
 *.h linguist-language=C++
 *.S linguist-language=Assembly
-*.rb linguist-language=Ruby
-*.pl linguist-language=Perl
-*.go linguist-language=Go
+*.rb linguist-language=Ruby linguist-detectable=true linguist-vendored=false
+*.pl linguist-language=Perl linguist-detectable=true linguist-vendored=false
+*.go linguist-language=Go linguist-detectable=true linguist-vendored=false
+scripts/* linguist-vendored=false linguist-detectable=true
+tools/** linguist-vendored=false linguist-detectable=true
