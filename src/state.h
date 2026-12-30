@@ -465,6 +465,26 @@ void cti_asm_line_delete_bytes(char *buf, int size, int col, int len);
 int cti_asm_count_newlines(const char *s, size_t len);
 int cti_asm_word_left(const char *s, int pos);
 int cti_asm_word_right(const char *s, int size, int pos);
+int cti_asm_min_i32(int a, int b);
+int cti_asm_max_i32(int a, int b);
+int cti_asm_clamp_i32(int val, int lo, int hi);
+int cti_asm_color_eq(uint32_t a, uint32_t b);
+void cti_asm_pad_spaces(char *dst, int count);
+int cti_asm_draw_hline(char *dst, int count, const char *utf8_ch, int ch_len);
+int cti_asm_fmt_gutter(char *dst, int num, int width);
+int cti_asm_fmt_status_pos(char *dst, int row, int col, int pct);
+int cti_asm_truncate_utf8(const char *s, int bytes, int max_cols, int *out_cols);
+int cti_asm_json_find_quote_end(const char *s);
+int cti_asm_json_hex4(const char *s);
+int cti_asm_json_scan_num(const char *s);
+int cti_asm_lsp_find_header_end(const char *buf, int len);
+int cti_asm_parse_u32(const char *s, int len, unsigned int *out);
+int cti_asm_lsp_parse_content_len(const char *hdr, int len);
+int cti_asm_fuzzy_score(const char *text, const char *pat);
+int cti_asm_rfind_substr(const char *hay, int hlen, const char *needle, int nlen);
+int cti_asm_count_words(const char *s, int len);
+int cti_asm_count_tabs(const char *s, int len);
+int cti_asm_is_blank_line(const char *s, int len);
 #ifdef __cplusplus
 }
 #endif

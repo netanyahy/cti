@@ -18,10 +18,10 @@ SRCS = src/main.cpp src/terminal.cpp src/config.cpp src/buffer.cpp src/syntax.cp
        src/autocomplete.cpp src/json.cpp src/lsp.cpp src/discord_rpc.cpp
 ASM_SRCS =
 ifeq ($(UNAME_M),x86_64)
-ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S
+ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S src/ui_x86_64.S src/json_x86_64.S src/search_x86_64.S
 endif
 ifeq ($(UNAME_M),amd64)
-ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S
+ASM_SRCS += src/utf8_x86_64.S src/syntax_x86_64.S src/term_x86_64.S src/str_x86_64.S src/buffer_x86_64.S src/ui_x86_64.S src/json_x86_64.S src/search_x86_64.S
 endif
 
 OBJS = $(SRCS:.cpp=.o) $(ASM_SRCS:.S=.o)
