@@ -485,6 +485,31 @@ int cti_asm_rfind_substr(const char *hay, int hlen, const char *needle, int nlen
 int cti_asm_count_words(const char *s, int len);
 int cti_asm_count_tabs(const char *s, int len);
 int cti_asm_is_blank_line(const char *s, int len);
+size_t cti_asm_b64_encode(const unsigned char *src, size_t slen, char *dst);
+size_t cti_asm_hex_encode(const unsigned char *src, size_t slen, char *dst);
+int cti_asm_utf8_decode(const char *s, int len, uint32_t *cp_out);
+int cti_asm_utf8_encode(uint32_t cp, char *dst);
+uint32_t cti_asm_crc32(const unsigned char *data, size_t len);
+void cti_asm_to_upper(char *s, int len);
+void cti_asm_to_lower(char *s, int len);
+void cti_asm_toggle_case(char *s, int len);
+void cti_asm_reverse_bytes(char *s, int len);
+int cti_asm_strip_cr(char *s, int len);
+int cti_asm_trim_trailing_ws(char *s, int len);
+int cti_asm_count_char(const char *s, int len, unsigned char ch);
+int cti_asm_replace_char(char *s, int len, unsigned char from, unsigned char to);
+int cti_asm_expand_tabs(const char *src, int slen, char *dst, int dcap, int tab_size);
+int cti_asm_bracket_match_dir(unsigned char c, unsigned char *partner);
+int cti_asm_common_prefix(const char *a, int alen, const char *b, int blen);
+int cti_asm_common_suffix(const char *a, int alen, const char *b, int blen);
+int cti_asm_memeq_fast(const void *a, const void *b, size_t n);
+void cti_asm_memzero_fast(void *dst, size_t n);
+void *cti_asm_memcpy_fast(void *dst, const void *src, size_t n);
+int cti_asm_memchr_fast(const void *s, unsigned char c, size_t n);
+void cti_asm_hash_lines(const char **lines, const int *lens, uint64_t *out, int count);
+int cti_asm_parse_csi_params(const char *s, int len, int *params, int max_params, unsigned char *final_byte);
+int cti_asm_is_utf8_valid(const char *s, size_t len);
+int cti_asm_classify_byte(unsigned char c);
 #ifdef __cplusplus
 }
 #endif
