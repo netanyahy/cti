@@ -121,4 +121,78 @@ cti_asm_skip_ws:
     ret
 .size cti_asm_skip_ws, .-cti_asm_skip_ws
 
+/* int cti_asm_fmt_u32(char *dst, unsigned int v)
+ * Formats unsigned 32-bit integer as decimal ASCII into dst. Returns length.
+ * %rdi = dst, %esi = v -> %eax = length
+ */
+.globl cti_asm_fmt_u32
+.type cti_asm_fmt_u32, @function
+cti_asm_fmt_u32:
+    test    %esi, %esi
+    jnz     .Lfu_nz
+    movb    $'0', (%rdi)
+    mov     $1, %eax
+    ret
+.Lfu_nz:
+    sub     $16, %rsp
+    xor     %ecx, %ecx              /* count = 0 */
+    mov     %esi, %eax
+    mov     $10, %r8d
+.Lfu_div:
+    xor     %edx, %edx
+    div     %r8d                    /* eax = q, edx = rem */
+    add     $'0', %dl
+    mov     %dl, (%rsp, %rcx)
+    inc     %ecx
+    test    %eax, %eax
+    jnz     .Lfu_div
+    /* Reverse copy from stack to dst */
+    mov     %ecx, %eax              /* return len */
+    xor     %r9d, %r9d
+.Lfu_rev:
+    dec     %ecx
+    movb    (%rsp, %rcx), %dl
+    movb    %dl, (%rdi, %r9)
+    inc     %r9d
+    test    %ecx, %ecx
+    jnz     .Lfu_rev
+    add     $16, %rsp
+    ret
+.size cti_asm_fmt_u32, .-cti_asm_fmt_u32
+
+/* int cti_asm_fmt_cursor(char *dst, int row, int col)
+ * Formats "\x1b[row;colH" into dst (at least 24 bytes). Returns byte length.
+ * %rdi = dst, %esi = row, %edx = col -> %eax = length
+ */
+.globl cti_asm_fmt_cursor
+.type cti_asm_fmt_cursor, @function
+cti_asm_fmt_cursor:
+    push    %rbx
+    push    %r12
+    push    %r13
+    mov     %rdi, %rbx              /* base dst */
+    mov     %edx, %r12d             /* save col */
+    movb    $0x1b, (%rdi)
+    movb    $'[', 1(%rdi)
+    lea     2(%rdi), %r13           /* cursor = dst + 2 */
+    mov     %r13, %rdi
+    /* %esi already = row */
+    call    cti_asm_fmt_u32
+    add     %rax, %r13
+    movb    $';', (%r13)
+    inc     %r13
+    mov     %r13, %rdi
+    mov     %r12d, %esi
+    call    cti_asm_fmt_u32
+    add     %rax, %r13
+    movb    $'H', (%r13)
+    inc     %r13
+    mov     %r13, %rax
+    sub     %rbx, %rax
+    pop     %r13
+    pop     %r12
+    pop     %rbx
+    ret
+.size cti_asm_fmt_cursor, .-cti_asm_fmt_cursor
+
 .section .note.GNU-stack,"",@progbits

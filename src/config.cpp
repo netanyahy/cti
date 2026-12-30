@@ -294,17 +294,25 @@ void config_init_defaults(Config *cfg) {
 }
 
 static char *trim_ws(char *s) {
+#if defined(__x86_64__)
+    return cti_asm_trim_ws(s);
+#else
     while (*s && isspace((unsigned char)*s)) s++;
     size_t len = strlen(s);
     while (len > 0 && isspace((unsigned char)s[len - 1])) {
         s[--len] = '\0';
     }
     return s;
+#endif
 }
 
 static int parse_bool(const char *v) {
+#if defined(__x86_64__)
+    return cti_asm_parse_bool(v);
+#else
     return strcmp(v, "1") == 0 || strcmp(v, "true") == 0 ||
            strcmp(v, "yes") == 0 || strcmp(v, "on") == 0;
+#endif
 }
 
 static void mkdir_p_one(const char *path) {

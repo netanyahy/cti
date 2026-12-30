@@ -7,7 +7,7 @@
 .section .rodata
 .align 64
 /* 256-byte lookup table for cti_asm_is_sep(c):
- * 1 for '\0', whitespace (9..13, 32), and ",.()+-/*=~%<>[];:{}!&|^@"
+ * 1 for '\0', whitespace (9..13, 32), and separator punctuation
  */
 .Lsep_table:
     /* 0x00..0x0F: NUL(0), TAB(9), LF(10), VT(11), FF(12), CR(13) */
@@ -218,5 +218,150 @@ cti_asm_match_lua_close_bracket:
     xor     %eax, %eax
     ret
 .size cti_asm_match_lua_close_bracket, .-cti_asm_match_lua_close_bracket
+
+/* int cti_asm_scan_ident(const char *s, int rem)
+ * Scans an identifier starting at s[0] (alnum or '_'). Returns length.
+ */
+.globl cti_asm_scan_ident
+.type cti_asm_scan_ident, @function
+cti_asm_scan_ident:
+    xor     %eax, %eax
+.Lsi_loop:
+    cmp     %esi, %eax
+    jge     .Lsi_done
+    movzbl  (%rdi, %rax), %ecx
+    cmp     $'_' , %ecx
+    je      .Lsi_adv
+    lea     -'0'(%rcx), %edx
+    cmp     $10, %edx
+    jb      .Lsi_adv
+    or      $0x20, %ecx
+    sub     $'a', %ecx
+    cmp     $26, %ecx
+    jae     .Lsi_done
+.Lsi_adv:
+    inc     %eax
+    jmp     .Lsi_loop
+.Lsi_done:
+    ret
+.size cti_asm_scan_ident, .-cti_asm_scan_ident
+
+/* int cti_asm_scan_number(const char *s, int rem)
+ * Scans numeric literal (int, 0xHEX, float, suffixes u/l/f/_). Returns length.
+ */
+.globl cti_asm_scan_number
+.type cti_asm_scan_number, @function
+cti_asm_scan_number:
+    xor     %eax, %eax
+    cmp     $0, %esi
+    jle     .Lsn_done
+    /* Check 0x / 0X */
+    cmp     $2, %esi
+    jl      .Lsn_dec
+    cmpb    $'0', (%rdi)
+    jne     .Lsn_dec
+    movzbl  1(%rdi), %ecx
+    or      $0x20, %ecx
+    cmp     $'x', %ecx
+    jne     .Lsn_dec
+    mov     $2, %eax
+.Lsn_hex:
+    cmp     %esi, %eax
+    jge     .Lsn_done
+    movzbl  (%rdi, %rax), %ecx
+    cmp     $'_' , %ecx
+    je      .Lsn_hex_adv
+    lea     -'0'(%rcx), %edx
+    cmp     $10, %edx
+    jb      .Lsn_hex_adv
+    or      $0x20, %ecx
+    lea     -'a'(%rcx), %edx
+    cmp     $6, %edx
+    jb      .Lsn_hex_adv
+    jmp     .Lsn_suf
+.Lsn_hex_adv:
+    inc     %eax
+    jmp     .Lsn_hex
+.Lsn_dec:
+    cmp     %esi, %eax
+    jge     .Lsn_done
+    movzbl  (%rdi, %rax), %ecx
+    cmp     $'.', %ecx
+    je      .Lsn_dec_adv
+    cmp     $'_' , %ecx
+    je      .Lsn_dec_adv
+    lea     -'0'(%rcx), %edx
+    cmp     $10, %edx
+    jb      .Lsn_dec_adv
+    jmp     .Lsn_suf
+.Lsn_dec_adv:
+    inc     %eax
+    jmp     .Lsn_dec
+.Lsn_suf:
+    cmp     %esi, %eax
+    jge     .Lsn_done
+    movzbl  (%rdi, %rax), %ecx
+    or      $0x20, %ecx
+    cmp     $'u', %ecx
+    je      .Lsn_suf_adv
+    cmp     $'l', %ecx
+    je      .Lsn_suf_adv
+    cmp     $'f', %ecx
+    je      .Lsn_suf_adv
+    jmp     .Lsn_done
+.Lsn_suf_adv:
+    inc     %eax
+    jmp     .Lsn_suf
+.Lsn_done:
+    ret
+.size cti_asm_scan_number, .-cti_asm_scan_number
+
+/* int cti_asm_scan_string(const char *s, int rem, unsigned char quote)
+ * Scans quoted string starting at s[0] == quote, handling backslash escapes.
+ * Returns total byte length including closing quote (or rem if unterminated).
+ */
+.globl cti_asm_scan_string
+.type cti_asm_scan_string, @function
+cti_asm_scan_string:
+    cmp     $1, %esi
+    jl      .Lss_zero
+    mov     $1, %eax                /* skip opening quote */
+.Lss_loop:
+    cmp     %esi, %eax
+    jge     .Lss_done
+    movzbl  (%rdi, %rax), %ecx
+    cmp     $'\\', %ecx
+    je      .Lss_esc
+    inc     %eax
+    cmp     %dl, %cl
+    je      .Lss_done
+    jmp     .Lss_loop
+.Lss_esc:
+    add     $2, %eax
+    cmp     %esi, %eax
+    jle     .Lss_loop
+    mov     %esi, %eax
+.Lss_done:
+    ret
+.Lss_zero:
+    xor     %eax, %eax
+    ret
+.size cti_asm_scan_string, .-cti_asm_scan_string
+
+/* void cti_asm_fill_hl(unsigned char *hl, int len, unsigned char val)
+ * Fast rep stosb fill for syntax highlight span.
+ * %rdi=hl, %esi=len, %edx=val
+ */
+.globl cti_asm_fill_hl
+.type cti_asm_fill_hl, @function
+cti_asm_fill_hl:
+    test    %esi, %esi
+    jle     .Lfhl_done
+    movslq  %esi, %rcx
+    mov     %dl, %al
+    rep stosb
+.Lfhl_done:
+    ret
+.size cti_asm_fill_hl, .-cti_asm_fill_hl
 
 .section .note.GNU-stack,"",@progbits

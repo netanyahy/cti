@@ -129,6 +129,9 @@ static void rpc_connect(void) {
 }
 
 static void rpc_json_escape(const char *src, char *dst, size_t dst_sz) {
+#if defined(__x86_64__)
+    cti_asm_json_escape_buf(src, dst, dst_sz);
+#else
     size_t j = 0;
     for (size_t i = 0; src && src[i] && j + 2 < dst_sz; i++) {
         unsigned char c = (unsigned char)src[i];
@@ -142,11 +145,16 @@ static void rpc_json_escape(const char *src, char *dst, size_t dst_sz) {
         }
     }
     dst[j] = '\0';
+#endif
 }
 
 static int ext_is(const char *base, const char *ext) {
+#if defined(__x86_64__)
+    return cti_asm_has_ext(base, ext);
+#else
     size_t bl = strlen(base), el = strlen(ext);
     return bl >= el && strcmp(base + bl - el, ext) == 0;
+#endif
 }
 
 static const char *RPC_ICON_BASE = "https://img.icons8.com/color/512/";

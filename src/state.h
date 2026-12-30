@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <sys/types.h>
+#include <stdint.h>
 #include <time.h>
 
 #define CTI_VERSION "3.0"
@@ -440,8 +441,30 @@ int cti_asm_is_conf_key_char(unsigned char c);
 int cti_asm_match_kw(const char *s, int rem, const char **kws);
 int cti_asm_match_lua_open_bracket(const char *s, int rem, int *eq_out);
 int cti_asm_match_lua_close_bracket(const char *s, int rem, int eq);
+int cti_asm_scan_ident(const char *s, int rem);
+int cti_asm_scan_number(const char *s, int rem);
+int cti_asm_scan_string(const char *s, int rem, unsigned char quote);
+void cti_asm_fill_hl(unsigned char *hl, int len, unsigned char val);
 int cti_asm_fmt_rgb(char *dst, int is_bg, unsigned char r, unsigned char g, unsigned char b);
 const char *cti_asm_skip_ws(const char *s);
+int cti_asm_fmt_u32(char *dst, unsigned int v);
+int cti_asm_fmt_cursor(char *dst, int row, int col);
+int cti_asm_str_eq_ci(const char *a, const char *b);
+int cti_asm_str_starts_ci(const char *s, const char *prefix);
+int cti_asm_str_find(const char *hay, int hlen, const char *needle, int nlen);
+int cti_asm_str_find_ci(const char *hay, int hlen, const char *needle, int nlen);
+int cti_asm_has_ext(const char *fn, const char *ext);
+char *cti_asm_trim_ws(char *s);
+int cti_asm_parse_bool(const char *v);
+void cti_asm_json_escape_buf(const char *src, char *dst, size_t dst_sz);
+uint64_t cti_asm_fnv1a_64(const char *s, size_t len);
+int cti_asm_count_indent(const char *s, int len);
+int cti_asm_memrchr_byte(const char *s, int len, unsigned char c);
+void cti_asm_line_insert_bytes(char *buf, int size, int col, const char *src, int len);
+void cti_asm_line_delete_bytes(char *buf, int size, int col, int len);
+int cti_asm_count_newlines(const char *s, size_t len);
+int cti_asm_word_left(const char *s, int pos);
+int cti_asm_word_right(const char *s, int size, int pos);
 #ifdef __cplusplus
 }
 #endif
