@@ -246,14 +246,26 @@ void ab_append_fmt(Abuf *ab, const char *fmt, ...) {
 }
 
 void ab_append_fg(Abuf *ab, Color c) {
+#if defined(__x86_64__)
+    char buf[24];
+    int n = cti_asm_fmt_rgb(buf, 0, c.r, c.g, c.b);
+    ab_append(ab, buf, n);
+#else
     ab_append_fmt(ab, "\x1b[38;2;%u;%u;%um", c.r, c.g, c.b);
+#endif
 }
 
 void ab_append_bg(Abuf *ab, Color c) {
     if (c.trans) {
         ab_append_str(ab, "\x1b[49m");
     } else {
+#if defined(__x86_64__)
+        char buf[24];
+        int n = cti_asm_fmt_rgb(buf, 1, c.r, c.g, c.b);
+        ab_append(ab, buf, n);
+#else
         ab_append_fmt(ab, "\x1b[48;2;%u;%u;%um", c.r, c.g, c.b);
+#endif
     }
 }
 

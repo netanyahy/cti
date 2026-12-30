@@ -194,6 +194,15 @@ int syntax_detect_from_content(Buffer *b) {
     return SYN_NONE;
 }
 
+#if defined(__x86_64__)
+static inline int is_sep(int c) { return cti_asm_is_sep(c); }
+static inline int is_ident_start(unsigned char c) { return cti_asm_is_ident_start(c); }
+static inline int is_ident_char(unsigned char c) { return cti_asm_is_ident_char(c); }
+static inline int match_kw(const char *s, int rem, const char **kws) { return cti_asm_match_kw(s, rem, kws); }
+static inline int match_lua_open_bracket(const char *s, int rem, int *eq_out) { return cti_asm_match_lua_open_bracket(s, rem, eq_out); }
+static inline int match_lua_close_bracket(const char *s, int rem, int eq) { return cti_asm_match_lua_close_bracket(s, rem, eq); }
+static inline int is_conf_key_char(unsigned char c) { return cti_asm_is_conf_key_char(c); }
+#else
 static int is_sep(int c) {
     return isspace((unsigned char)c) || c == '\0' ||
            strchr(",.()+-/*=~%<>[];:{}!&|^@", c) != NULL;
@@ -241,6 +250,7 @@ static int match_lua_close_bracket(const char *s, int rem, int eq) {
 static int is_conf_key_char(unsigned char c) {
     return isalnum(c) || c == '_' || c == '-' || c == '.';
 }
+#endif
 
 static void syntax_update_conf_line(Line *ln) {
     int n = ln->size;

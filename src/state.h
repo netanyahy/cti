@@ -425,7 +425,7 @@ int config_parse_color(const char *val, Color *out);
 void config_apply_cursorline(Config *cfg, const char *val);
 void theme_apply_accent(Theme *t, Color c);
 
-/* buffer.cpp + utf8_x86_64.S */
+/* buffer.cpp + *_x86_64.S */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -433,6 +433,15 @@ int utf8_char_len(unsigned char c);
 int utf8_prev_idx(const char *s, int pos);
 int utf8_next_idx(const char *s, int size, int pos);
 int cti_asm_utf8_str_width(const char *s, int bytes, int tab_size);
+int cti_asm_is_sep(int c);
+int cti_asm_is_ident_start(unsigned char c);
+int cti_asm_is_ident_char(unsigned char c);
+int cti_asm_is_conf_key_char(unsigned char c);
+int cti_asm_match_kw(const char *s, int rem, const char **kws);
+int cti_asm_match_lua_open_bracket(const char *s, int rem, int *eq_out);
+int cti_asm_match_lua_close_bracket(const char *s, int rem, int eq);
+int cti_asm_fmt_rgb(char *dst, int is_bg, unsigned char r, unsigned char g, unsigned char b);
+const char *cti_asm_skip_ws(const char *s);
 #ifdef __cplusplus
 }
 #endif

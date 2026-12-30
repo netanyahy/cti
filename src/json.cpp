@@ -10,9 +10,13 @@ typedef struct {
 } JParser;
 
 static void skip_ws(JParser *jp) {
+#if defined(__x86_64__)
+    jp->p = cti_asm_skip_ws(jp->p);
+#else
     while (*jp->p && (*jp->p == ' ' || *jp->p == '\t' || *jp->p == '\n' || *jp->p == '\r')) {
         jp->p++;
     }
+#endif
 }
 
 static JsonVal *jalloc(JsonType t) {
