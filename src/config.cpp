@@ -339,7 +339,8 @@ int config_is_builtin_pack(const char *val) {
            strcmp(val, "lua") == 0 || strcmp(val, "luajit") == 0 ||
            strcmp(val, "web") == 0 || strcmp(val, "js") == 0 ||
            strcmp(val, "javascript") == 0 || strcmp(val, "ts") == 0 ||
-           strcmp(val, "typescript") == 0 || strcmp(val, "git-extras") == 0;
+           strcmp(val, "typescript") == 0 || strcmp(val, "git-extras") == 0 ||
+           strcmp(val, "esp32") == 0 || strcmp(val, "arduino") == 0;
 }
 
 static void add_plugin_spec(Config *cfg, const char *val) {

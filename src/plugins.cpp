@@ -153,6 +153,47 @@ static void write_builtin_pack(const char *name, const char *dst) {
                     "command.gpush = git push\n"
                     "command.gpull = git pull\n");
         }
+    } else if (strcmp(name, "esp32") == 0 || strcmp(name, "arduino") == 0) {
+        if (fc) {
+            fprintf(fc,
+                    "# ESP32 / Arduino C++ IDE Pack for cti\n"
+                    "lang = c\n"
+                    "command.espflash = esp-flash .\n"
+                    "command.espbuild = arduino-cli compile --fqbn esp32:esp32:esp32 .\n"
+                    "command.espports = arduino-cli board list\n"
+                    "command.esphelp = printf '=== ESP32 C++ Cheat Sheet ===\\n"
+                    "setup()             - runs once on boot\\n"
+                    "loop()              - repeats forever\\n"
+                    "Serial.begin(115200)- USB serial @ 115200 baud\\n"
+                    "Wire.begin(21, 22)  - I2C (SDA=GPIO21, SCL=GPIO22)\\n"
+                    "lcd.init()          - init LCD 1602 I2C (0x27)\\n"
+                    "lcd.backlight()     - turn on LCD backlight\\n"
+                    "lcd.setCursor(c, r) - move cursor (col 0..15, row 0..1)\\n"
+                    "lcd.print(x)        - print text/number to LCD\\n"
+                    "pinMode(p, OUTPUT)  - set pin mode (INPUT/OUTPUT/INPUT_PULLUP)\\n"
+                    "digitalWrite(p, H/L)- set pin HIGH (3.3V) or LOW (0V)\\n"
+                    "delay(ms) / millis()- pause / uptime in ms\\n"
+                    "Commands: :espflash  :espbuild  :espports  :esphelp\\n'\n");
+        }
+        if (fw) {
+            fprintf(fw,
+                    "setup()\nloop()\n"
+                    "Serial.begin(115200)\nSerial.print()\nSerial.println()\n"
+                    "Serial.available()\nSerial.read()\nSerial.readStringUntil()\n"
+                    "pinMode()\ndigitalWrite()\ndigitalRead()\n"
+                    "analogRead()\nanalogWrite()\n"
+                    "HIGH\nLOW\nINPUT\nOUTPUT\nINPUT_PULLUP\nLED_BUILTIN\n"
+                    "delay()\ndelayMicroseconds()\nmillis()\nmicros()\n"
+                    "constrain()\nmap()\nString\n"
+                    "Wire.begin(21, 22)\nWire.beginTransmission()\nWire.endTransmission()\n"
+                    "Wire.write()\nWire.requestFrom()\n"
+                    "LiquidCrystal_I2C\nlcd.init()\nlcd.backlight()\nlcd.noBacklight()\n"
+                    "lcd.clear()\nlcd.setCursor()\nlcd.print()\nlcd.write()\n"
+                    "lcd.createChar()\nlcd.scrollDisplayLeft()\nlcd.scrollDisplayRight()\n"
+                    "WiFi.begin()\nWiFi.status()\nWiFi.localIP()\nWL_CONNECTED\n"
+                    "ESP.restart()\nESP.getFreeHeap()\n"
+                    "#include <Arduino.h>\n#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\n#include <WiFi.h>\n");
+        }
     }
 
     if (fc) fclose(fc);
@@ -464,6 +505,7 @@ void plugins_list_catalog(void) {
         "  lua         Lua/LuaJIT stdlib autocomplete + :luaver, :luacheck, :luafmt\n"
         "  web         JS/TS autocomplete + :nver, :npmtest\n"
         "  git-extras  Extra git commands (:glog, :gbranch, :gpush, :gpull)\n"
+        "  esp32       ESP32/Arduino C++ autocomplete + :espflash, :espbuild, :espports, :esphelp\n"
         "\n"
         "Custom & GitHub Plugins:\n"
         "  :PlugAdd user/repo   Clone & load plugin from GitHub\n"
@@ -476,7 +518,7 @@ void plugins_list_catalog(void) {
 
 void plugins_add(const char *spec) {
     if (!spec || !spec[0]) {
-        editor_set_status("Usage: :PlugAdd <c|python|java|lua|web|git-extras|user/repo>");
+        editor_set_status("Usage: :PlugAdd <c|python|java|lua|web|git-extras|esp32|user/repo>");
         return;
     }
 
@@ -489,7 +531,7 @@ void plugins_add(const char *spec) {
         tools_clear_output("PlugAdd");
         char msg[256];
         snprintf(msg, sizeof(msg),
-                 "Unknown plugin/pack '%s'. Built-in packs: python, c, java, lua, web (js/ts), git-extras.",
+                 "Unknown plugin/pack '%s'. Built-in packs: python, c, java, lua, web (js/ts), git-extras, esp32.",
                  spec);
         tools_append_output(msg);
         tools_append_output("For GitHub plugins use: :PlugAdd user/repo   |   For local plugins: :PlugCreate <name>");
