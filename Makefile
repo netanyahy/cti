@@ -26,7 +26,7 @@ endif
 
 OBJS = $(SRCS:.cpp=.o) $(ASM_SRCS:.S=.o)
 
-.PHONY: all clean install install-desktop uninstall stats check-conf bench
+.PHONY: all clean install install-desktop uninstall stats check-conf bench syntax-check tools
 
 all: $(TARGET)
 
@@ -89,3 +89,9 @@ check-conf:
 
 bench: $(TARGET)
 	ruby scripts/cti_bench.rb
+
+syntax-check:
+	perl scripts/cti_syntax_gen.pl --audit
+
+tools:
+	cd tools/cti-index && go build -o ../../cti-index .

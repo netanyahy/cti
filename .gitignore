@@ -1,2 +1,3 @@
 *.o
 cti
+/cti-index

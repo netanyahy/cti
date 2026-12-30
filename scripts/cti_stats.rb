@@ -9,6 +9,8 @@ GROUPS = {
   "C++"      => %w[.cpp .h],
   "Assembly" => %w[.S .s .asm],
   "Ruby"     => %w[.rb],
+  "Perl"     => %w[.pl],
+  "Go"       => %w[.go],
   "Build"    => %w[Makefile]
 }.freeze
 
@@ -25,6 +27,7 @@ def collect_files(root)
   patterns = [
     File.join(root, "src", "*"),
     File.join(root, "scripts", "*"),
+    File.join(root, "tools", "**", "*"),
     File.join(root, "Makefile")
   ]
   patterns.flat_map { |p| Dir.glob(p) }.select { |f| File.file?(f) }.sort

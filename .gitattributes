@@ -2,3 +2,5 @@
 *.h linguist-language=C++
 *.S linguist-language=Assembly
 *.rb linguist-language=Ruby
+*.pl linguist-language=Perl
+*.go linguist-language=Go
