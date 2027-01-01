@@ -188,7 +188,7 @@ static const AcEntry C_ENTRIES[] = {
     {"uint8_t", "type"}, {"uint16_t", "type"}, {"uint32_t", "type"}, {"uint64_t", "type"},
     {"int8_t", "type"}, {"int16_t", "type"}, {"int32_t", "type"}, {"int64_t", "type"},
     /* C++ std:: and unqualified STL */
-    {"std::cout << ", "std"}, {"std::cout << \"\" << \"\\n\";", "snip"}, {"std::cout << \"\" << std::endl;", "snip"},
+    {"std::cout << ", "std"}, {"std::cout << \"\" << std::endl;", "snip"},
     {"std::cin >> ", "std"}, {"std::cerr << ", "std"},
     {"std::endl", "std"}, {"std::string", "std"}, {"std::vector<>", "std"},
     {"std::map<>", "std"}, {"std::unordered_map<>", "std"}, {"std::set<>", "std"},
@@ -202,7 +202,7 @@ static const AcEntry C_ENTRIES[] = {
     {"std::swap()", "std"}, {"std::move()", "std"}, {"std::abs()", "std"},
     {"std::pow()", "std"}, {"std::sqrt()", "std"},
     {"std::rand()", "std"}, {"std::srand()", "std"}, {"std::time()", "std"},
-    {"cout << ", "std"}, {"cout << \"\" << \"\\n\";", "snip"}, {"cout << \"\" << endl;", "snip"},
+    {"cout << ", "std"}, {"cout << \"\" << endl;", "snip"},
     {"cin >> ", "std"}, {"cerr << ", "std"}, {"endl", "std"},
     {"string ", "type"}, {"vector<>", "type"}, {"map<>", "type"}, {"set<>", "type"},
     {"pair<>", "type"}, {"getline()", "fn"}, {"push_back()", "fn"}, {"emplace_back()", "fn"},
