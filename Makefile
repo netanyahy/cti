@@ -1,4 +1,6 @@
-CXX ?= g++
+ifeq ($(origin CXX), default)
+CXX = clang++
+endif
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share/cti
@@ -6,9 +8,9 @@ SYSCONFDIR ?= $(PREFIX)/etc
 ICONDIR ?= $(PREFIX)/share/icons/hicolor/scalable/apps
 APPDIR ?= $(PREFIX)/share/applications
 
-CXXFLAGS ?= -O3 -flto=auto -fno-exceptions -fno-rtti -fomit-frame-pointer -Wall -Wextra
+CXXFLAGS ?= -O3 -flto=thin -fno-exceptions -fno-rtti -fomit-frame-pointer -Wall -Wextra
 CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 -D__BSD_VISIBLE=1 -DSYSCONFDIR='"$(SYSCONFDIR)"' -DDATADIR='"$(DATADIR)"'
-LDFLAGS ?= -flto=auto
+LDFLAGS ?= -flto=thin -fuse-ld=lld
 
 UNAME_M := $(shell uname -m)
 
@@ -32,7 +34,7 @@ all: $(TARGET)
 
 native:
 	$(MAKE) clean
-	$(MAKE) CXXFLAGS="-O3 -march=native -mtune=native -flto=auto -fno-exceptions -fno-rtti -fomit-frame-pointer -Wall -Wextra" LDFLAGS="-flto=auto" $(TARGET)
+	$(MAKE) CXXFLAGS="-O3 -march=native -mtune=native -flto=thin -fno-exceptions -fno-rtti -fomit-frame-pointer -Wall -Wextra" LDFLAGS="-flto=thin -fuse-ld=lld" $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) $(OBJS) -o $@ $(LDFLAGS)
@@ -43,7 +45,7 @@ $(SRCS:.cpp=.o): src/state.h
 	$(CXX) -std=c++17 $(CXXFLAGS) $(CPPFLAGS) -c $< -o $@
 
 %.o: %.S
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) -O3 -c $< -o $@
 
 clean:
 	rm -f $(OBJS) src/*.o $(TARGET)
