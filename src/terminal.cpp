@@ -2,6 +2,13 @@
 
 #include <errno.h>
 #include <signal.h>
+#if defined(__FreeBSD__)
+#include <libutil.h>
+#elif defined(__APPLE__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#include <util.h>
+#else
+#include <pty.h>
+#endif
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,6 +72,13 @@ void term_enable_raw(void) {
         : "\x1b[?1049h";
     ssize_t unused = write(STDOUT_FILENO, init_seq, strlen(init_seq));
     (void)unused;
+}
+
+// The child needs normal line editing and blocking reads, not CTI raw mode.
+int term_fork_pty(int *master) {
+    struct winsize size = {};
+    ioctl(STDOUT_FILENO, TIOCGWINSZ, &size);
+    return forkpty(master, nullptr, &orig_termios, &size);
 }
 
 void term_update_size(void) {

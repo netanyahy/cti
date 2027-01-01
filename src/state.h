@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define CTI_VERSION "3.1.0"
+#define CTI_VERSION "3.1.1"
 #define CTRL_KEY(k) ((k) & 0x1f)
 #define MAX_BUFFERS 32
 #define MAX_PLUGINS 32
@@ -405,6 +405,7 @@ extern EditorState E;
 /* terminal.c */
 void term_enable_raw(void);
 void term_disable_raw(void);
+int term_fork_pty(int *master);
 void term_update_size(void);
 int term_wait_input(int timeout_ms);
 int term_read_key(int *utf8_bytes_out, char utf8_buf[5]);

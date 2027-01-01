@@ -3,6 +3,9 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <fcntl.h>
+#include <errno.h>
+#include <poll.h>
+#include <sys/ioctl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -225,27 +228,90 @@ void tools_run_current(void) {
     }
 
     tools_clear_output("Run");
-    FILE *fp = popen(cmd, "r");
-    if (!fp) {
-        tools_append_output("Failed to start process");
-        E.output_visible = 1;
+    E.output_visible = 1;
+    int master;
+    pid_t pid = term_fork_pty(&master);
+    if (pid < 0) {
+        tools_append_output(strerror(errno));
         return;
     }
-    char line[256];
-    int count = 0;
-    while (fgets(line, sizeof(line), fp)) {
-        size_t l = strlen(line);
-        while (l > 0 && (line[l - 1] == '\n' || line[l - 1] == '\r')) line[--l] = '\0';
-        tools_append_output(line);
-        count++;
+    if (pid == 0) {
+        signal(SIGPIPE, SIG_DFL);
+        setenv("NO_COLOR", "1", 0); // Keep compiler diagnostics readable in the drawer.
+        execl("/bin/sh", "sh", "-c", cmd, (char *)nullptr);
+        _exit(127);
     }
-    int rc = pclose(fp);
-    if (count == 0) tools_append_output("(no output)");
+
+    // Relay keystrokes to the child's terminal. Its line discipline handles
+    // echo, backspace, EOF and Ctrl+C without interrupting the editor.
+    printf("\033[?1006l\033[?1000l\033[0m\033[2J\033[H\033[?25h");
+    fflush(stdout);
+    int flags = fcntl(master, F_GETFL);
+    fcntl(master, F_SETFL, flags | O_NONBLOCK);
+    char input[4096], output[8192];
+    size_t pos = 0, pending = 0;
+    std::string line;
+    for (;;) {
+        pollfd fds[] = {
+            {master, (short)(POLLIN | (pending ? POLLOUT : 0)), 0},
+            {pending ? -1 : STDIN_FILENO, POLLIN, 0}
+        };
+        if (poll(fds, 2, -1) < 0) {
+            if (errno != EINTR) break;
+            struct winsize ws;
+            if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0)
+                ioctl(master, TIOCSWINSZ, &ws);
+            continue;
+        }
+        if (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) {
+            ssize_t n = read(master, output, sizeof(output));
+            if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+            if (n <= 0) break;
+            fwrite(output, 1, (size_t)n, stdout);
+            fflush(stdout);
+            for (ssize_t i = 0; i < n; ++i) {
+                char c = output[i];
+                if (c == '\n') {
+                    tools_append_output(line.c_str());
+                    line.clear();
+                } else if (c != '\r') {
+                    if (line.size() == sizeof(E.output_lines[0]) - 1) {
+                        tools_append_output(line.c_str());
+                        line.clear();
+                    }
+                    line += c;
+                }
+            }
+        }
+        if (fds[1].revents & (POLLHUP | POLLERR)) break;
+        if (fds[1].revents & POLLIN) {
+            ssize_t n = read(STDIN_FILENO, input, sizeof(input));
+            if (n <= 0) continue;
+            pos = 0;
+            pending = (size_t)n;
+        }
+        if (pending && (fds[0].revents & POLLOUT)) {
+            ssize_t n = write(master, input + pos, pending);
+            if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+            if (n <= 0) break;
+            pos += (size_t)n;
+            pending -= (size_t)n;
+        }
+    }
+    close(master);
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    int rc = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+    printf("\033[0m\033[2J\033[H");
+    if (E.cfg.mouse_enabled) printf("\033[?1000h\033[?1006h");
+    fflush(stdout);
+    term_update_size();
+    if (!line.empty()) tools_append_output(line.c_str());
+    if (!E.output_len) tools_append_output("(no output)");
     char foot[128];
-    snprintf(foot, sizeof(foot), "--- exited with status %d ---", rc >> 8);
+    snprintf(foot, sizeof(foot), "--- exited with status %d ---", rc);
     tools_append_output(foot);
-    E.output_visible = 1;
-    editor_set_status("Finished running %s (exit %d)", fn, rc >> 8);
+    editor_set_status("Finished running %s (exit %d)", fn, rc);
 }
 
 void tools_spawn_shell(void) {

@@ -1,4 +1,4 @@
-# `cti` v3.1.0 — Full User & Configuration Guide
+# `cti` v3.1.1 — Full User & Configuration Guide
 
 **`cti`** is a fast terminal IDE and modal code editor written in C++17 and x86-64 assembly under the **BSD-2-Clause** license with zero third-party build dependencies. It combines modal operator grammar, an asynchronous JSON-RPC 2.0 LSP client, file explorer sidebar, buffer tabs, split panes, code runner, and a built-in plugin manager.
 
@@ -166,6 +166,7 @@ LSP features:
 * CLI launch modes: `cti` (opens explorer in `.`), `cti file` (sidebar stays hidden; `Ctrl+B` opens file's folder), `cti -ot [dir] [file]` (force sidebar open), `cti -ht [args...]` (force sidebar hidden).
 * `:vsplit`, `:split`, `:only` / `Ctrl + W` / `Space + v/s/x` — split panes.
 * `:run` / `F5` / `Space + rr` — build & run current file; `Ctrl + J` (`:out`/`:ho`) — output drawer.
+* Run accepts interactive input, including `std::cin`. Press `Ctrl+C` to interrupt the running program.
 * `:find` / `Ctrl + P` / `Space + ff` — fuzzy file finder; `:grep text` / `Space + fg` — project grep (`Enter`/`gf` jump).
 * `:git`, `:diff`, `:stats`, `:term`, `:lint`, `:fmt`, `:ft <lang>`, `:theme <name>`, `:set <opt>`.
 * `gcc` / `gc` (Visual) — toggle line comments; `J` / `K` (Visual) — move lines; `m` / `M` — bookmarks; `]d` / `[d` — next/prev diagnostic.
