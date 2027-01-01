@@ -362,18 +362,10 @@ static void handle_mouse(void) {
 
     /* Click on top tab bar */
     if (E.cfg.show_tabs && my == 1) {
-        int col = 1;
-        for (int i = 0; i < E.num_buffers; i++) {
-            const char *nm = E.buffers[i].filename ? E.buffers[i].filename : "[No Name]";
-            const char *sl = strrchr(nm, '/');
-            if (sl) nm = sl + 1;
-            int w = 4 + (int)strlen(nm) + (E.buffers[i].dirty ? 1 : 0) + 1;
-            if (mx >= col && mx < col + w) {
-                E.cur_buf = i;
-                E.focus = FOCUS_EDITOR;
-                return;
-            }
-            col += w;
+        int index = ui_tab_at_column(mx);
+        if (index >= 0) {
+            E.cur_buf = index;
+            E.focus = FOCUS_EDITOR;
         }
         return;
     }

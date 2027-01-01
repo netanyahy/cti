@@ -1,3 +1,4 @@
+#include "file_types.h"
 #include "state.h"
 
 #include <ctype.h>
@@ -65,33 +66,11 @@ static int ab_append_utf8_cols(Abuf *ab, const char *s, int bytes, int max_cols)
         if (i + clen > bytes) break;
         int w = (clen == 4) ? 2 : 1;
         if (col + w > max_cols) break;
-        ab_append(ab, s + i, clen);
+        if (ab) ab_append(ab, s + i, clen);
         col += w;
         i += clen;
     }
     return col;
-}
-
-static const char *file_icon(const TreeNode *n) {
-    if (!E.cfg.nerd_icons) {
-        if (n->is_dir) return n->expanded ? "v " : "> ";
-        return "  ";
-    }
-    if (n->is_dir) return n->expanded ? "▾  " : "▸  ";
-
-    const char *dot = strrchr(n->name, '.');
-    if (strcmp(n->name, "Makefile") == 0) return "   ";
-    if (!dot) return "   ";
-    if (strcmp(dot, ".c") == 0) return "   ";
-    if (strcmp(dot, ".h") == 0) return "   ";
-    if (strcmp(dot, ".py") == 0) return "   ";
-    if (strcmp(dot, ".java") == 0) return "   ";
-    if (strcmp(dot, ".js") == 0 || strcmp(dot, ".ts") == 0) return "   ";
-    if (strcmp(dot, ".lua") == 0) return "   ";
-    if (strcmp(dot, ".sh") == 0 || strcmp(dot, ".mksh") == 0) return "   ";
-    if (strcmp(dot, ".md") == 0) return "   ";
-    if (strcmp(dot, ".conf") == 0 || strcmp(dot, ".ini") == 0) return "   ";
-    return "   ";
 }
 
 static const char *base_name(const char *path) {
@@ -130,13 +109,34 @@ static void scroll_sidebar(int sb_rows) {
     if (E.tree_scroll < 0) E.tree_scroll = 0;
 }
 
+static const char *buffer_icon(const Buffer *b) {
+    return E.cfg.nerd_icons && b->filename ? file_types::icon(base_name(b->filename)) : "";
+}
+
+// Drawing and mouse hit testing must agree on display columns, including UTF-8.
+static int tab_label(Abuf *ab, int i, int col) {
+    const Buffer *b = &E.buffers[i];
+    char label[512];
+    snprintf(label, sizeof(label), " %d %s%s%s ", i + 1, buffer_icon(b),
+             base_name(b->filename), b->dirty ? "*" : "");
+    return ab_append_utf8_cols(ab, label, (int)strlen(label), E.screen_cols - col - 14);
+}
+
+int ui_tab_at_column(int column) {
+    int col = 0;
+    for (int i = 0; i < E.num_buffers && col < E.screen_cols - 14; ++i) {
+        col += tab_label(nullptr, i, col);
+        if (column > 0 && column <= col) return i;
+    }
+    return -1;
+}
+
 static void draw_tabline(Abuf *ab) {
     ab_append_bg(ab, E.theme.tab_bg);
     ab_append_fg(ab, E.theme.tab_fg);
 
     int col = 0;
     for (int i = 0; i < E.num_buffers && col < E.screen_cols - 14; i++) {
-        Buffer *b = &E.buffers[i];
         int active = (i == E.cur_buf);
 
         if (active) {
@@ -149,12 +149,7 @@ static void draw_tabline(Abuf *ab) {
             ab_append_str(ab, "\x1b[22m");
         }
 
-        char label[128];
-        snprintf(label, sizeof(label), " %d %s%s ", i + 1, base_name(b->filename),
-                 b->dirty ? "*" : "");
-        int rem = E.screen_cols - col - 14;
-        if (rem <= 0) break;
-        col += ab_append_utf8_cols(ab, label, (int)strlen(label), rem);
+        col += tab_label(ab, i, col);
     }
 
     ab_append_bg(ab, E.theme.tab_bg);
@@ -224,7 +219,16 @@ static void draw_sidebar_cell(Abuf *ab, int rel_row, int sb_w) {
     append_spaces(ab, indent);
     used += indent;
 
-    const char *icon = file_icon(n);
+    const char *icon = n->is_dir ? (n->expanded ? "v " : "> ") : "  ";
+    if (E.cfg.nerd_icons) {
+        if (n->is_dir) icon = n->expanded ? "▾  " : "▸  ";
+        else {
+            append_spaces(ab, 2);
+            used += 2;
+            icon = file_types::icon(n->name);
+        }
+    }
+
     used += ab_append_utf8_cols(ab, icon, (int)strlen(icon), sb_w - used);
     used += ab_append_utf8_cols(ab, n->name, (int)strlen(n->name), sb_w - used);
     if (used < sb_w) append_spaces(ab, sb_w - used);
@@ -494,7 +498,7 @@ static void draw_statusline(Abuf *ab, Buffer *b) {
     ab_append_fg(ab, E.theme.status_fg);
 
     char left[256];
-    snprintf(left, sizeof(left), " %s%s%s%s",
+    snprintf(left, sizeof(left), " %s%s%s%s%s", buffer_icon(b),
              b->filename ? b->filename : "[No Name]",
              b->dirty ? " [+]" : "",
              (E.cfg.git_branch && E.git_branch[0]) ? "   " : "",
@@ -503,7 +507,7 @@ static void draw_statusline(Abuf *ab, Buffer *b) {
     char right[192];
     int perc = b->num_lines > 0 ? ((b->cy + 1) * 100) / b->num_lines : 100;
     snprintf(right, sizeof(right), " %s | %s | UTF-8 | %d:%d (%d%%) ",
-             syntax_name(b->syntax_id), E.theme.name,
+             (b->syntax_id == SYN_C && file_types::cpp(b->filename)) ? "C++" : syntax_name(b->syntax_id), E.theme.name,
              b->cy + 1, buf_cx_to_rx(b, b->cy, b->cx) + 1, perc);
 
     int mode_w = (int)strlen(mode_str);

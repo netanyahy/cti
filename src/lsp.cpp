@@ -1,3 +1,4 @@
+#include "file_types.h"
 #include "state.h"
 
 #include <errno.h>
@@ -212,7 +213,8 @@ static void send_did_open(LspServer *srv, Buffer *b) {
     ab_append_fmt(&msg,
         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{"
         "\"textDocument\":{\"uri\":%s,\"languageId\":\"%s\",\"version\":%d,\"text\":%s}}}",
-        esc_uri, lsp_lang_str(b->syntax_id), b->lsp_version, esc_txt);
+        esc_uri, (b->syntax_id == SYN_C && file_types::cpp(b->filename)) ? "cpp" : lsp_lang_str(b->syntax_id),
+        b->lsp_version, esc_txt);
     lsp_send(srv, msg.b);
     ab_free(&msg);
     free(esc_uri);

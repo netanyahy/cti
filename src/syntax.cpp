@@ -1,3 +1,4 @@
+#include "file_types.h"
 #include "state.h"
 
 #include <ctype.h>
@@ -135,7 +136,7 @@ int syntax_detect(const char *filename) {
         return SYN_SHELL;
 
     if (has_ext(base, ".c") || has_ext(base, ".h") ||
-        has_ext(base, ".cpp") || has_ext(base, ".hpp") || has_ext(base, ".cc") ||
+        file_types::cpp(base) ||
         has_ext(base, ".ino"))
         return SYN_C;
     if (has_ext(base, ".py"))

@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define CTI_VERSION "3.0.1"
+#define CTI_VERSION "3.1.0"
 #define CTRL_KEY(k) ((k) & 0x1f)
 #define MAX_BUFFERS 32
 #define MAX_PLUGINS 32
@@ -562,6 +562,7 @@ void tree_delete_selected(void);
 void tree_rename_selected(void);
 
 /* ui.c */
+int ui_tab_at_column(int column);
 void ui_render(void);
 void editor_set_status(const char *fmt, ...);
 void editor_prompt_input(const char *prompt, char *out, int out_sz);

@@ -40,6 +40,7 @@ $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) $(OBJS) -o $@ $(LDFLAGS)
 
 $(SRCS:.cpp=.o): src/state.h
+src/ui.o src/syntax.o src/lsp.o: src/file_types.h
 
 %.o: %.cpp
 	$(CXX) -std=c++17 $(CXXFLAGS) $(CPPFLAGS) -c $< -o $@
