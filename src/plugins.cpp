@@ -51,9 +51,11 @@ static void write_builtin_pack(const char *name, const char *dst) {
             fprintf(fc,
                     "# C/C++ IDE Pack for cti\n"
                     "lang = c\n"
-                    "command.cbuild = cc -Wall -Wextra -O2 *.c -o a.out && echo 'Build OK: ./a.out'\n"
-                    "command.ccheck = cc -fsyntax-only -Wall -Wextra *.c && echo 'No syntax errors'\n"
-                    "command.crun = cc -Wall -Wextra -O2 *.c -o /tmp/cti_crun && /tmp/cti_crun\n");
+                    "command.cbuild = clang -Wall -Wextra -O2 *.c -o a.out && echo 'Build OK: ./a.out'\n"
+                    "command.ccheck = clang -fsyntax-only -Wall -Wextra *.c && echo 'No syntax errors'\n"
+                    "command.crun = clang -Wall -Wextra -O2 *.c -o /tmp/cti_crun && /tmp/cti_crun\n"
+                    "command.cppbuild = clang++ -std=c++17 -Wall -Wextra -O2 *.cpp -o a.out && echo 'Build OK: ./a.out'\n"
+                    "command.cpprun = clang++ -std=c++17 -Wall -Wextra -O2 *.cpp -o /tmp/cti_cpprun && /tmp/cti_cpprun\n");
         }
         if (fw) {
             fprintf(fw,

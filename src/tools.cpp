@@ -186,10 +186,10 @@ void tools_run_current(void) {
 
     if (ends_with(fn, ".c")) {
         snprintf(cmd, sizeof(cmd),
-                 "cc -Wall -Wextra -O2 '%s' -o /tmp/cti_run 2>&1 && /tmp/cti_run 2>&1", fn);
+                 "clang -Wall -Wextra -O2 '%s' -o /tmp/cti_run 2>&1 && /tmp/cti_run 2>&1", fn);
     } else if (ends_with(fn, ".cpp") || ends_with(fn, ".cc")) {
         snprintf(cmd, sizeof(cmd),
-                 "c++ -Wall -Wextra -O2 '%s' -o /tmp/cti_run 2>&1 && /tmp/cti_run 2>&1", fn);
+                 "clang++ -Wall -Wextra -O2 '%s' -o /tmp/cti_run 2>&1 && /tmp/cti_run 2>&1", fn);
     } else if (ends_with(fn, ".py")) {
         snprintf(cmd, sizeof(cmd), "python3 '%s' 2>&1", fn);
     } else if (ends_with(fn, ".java")) {
@@ -735,8 +735,11 @@ void tools_lint_buffer(Buffer *b) {
         snprintf(cmd, sizeof(cmd),
                  "python3 -m py_compile '%s' 2>&1", b->filename);
     } else if (is_c) {
+        int is_cpp = ends_with(b->filename, ".cpp") || ends_with(b->filename, ".cc") ||
+                     ends_with(b->filename, ".hpp");
         snprintf(cmd, sizeof(cmd),
-                 "cc -fsyntax-only -Wall -Wextra '%s' 2>&1", b->filename);
+                 "%s -fsyntax-only -Wall -Wextra '%s' 2>&1",
+                 is_cpp ? "clang++" : "clang", b->filename);
     } else if (is_java) {
         snprintf(cmd, sizeof(cmd),
                  "mkdir -p /tmp/cti_jlint && javac -d /tmp/cti_jlint '%s' 2>&1", b->filename);
