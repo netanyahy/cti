@@ -1,4 +1,4 @@
-# `cti` v3.1.1
+# `cti` v3.1.2
 
 <img src="assets/cti.svg" alt="Cti" width="96" height="96">
 

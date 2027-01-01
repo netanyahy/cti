@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define CTI_VERSION "3.1.1"
+#define CTI_VERSION "3.1.2"
 #define CTRL_KEY(k) ((k) & 0x1f)
 #define MAX_BUFFERS 32
 #define MAX_PLUGINS 32
