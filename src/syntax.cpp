@@ -18,14 +18,21 @@ static const char *C_KW1[] = {
     "if", "else", "for", "while", "do", "switch", "case", "default",
     "break", "continue", "return", "goto", "sizeof", "struct", "union",
     "enum", "typedef", "static", "extern", "const", "volatile", "inline",
-    "register", "restrict", "auto", "NULL", "true", "false", NULL
+    "register", "restrict", "auto", "NULL", "true", "false",
+    "using", "namespace", "class", "public", "private", "protected",
+    "template", "typename", "virtual", "override", "final", "new", "delete",
+    "this", "nullptr", "constexpr", "consteval", "noexcept", "try", "catch",
+    "throw", "operator", "friend", "explicit", "mutable", "decltype",
+    "static_cast", "dynamic_cast", "reinterpret_cast", "const_cast", NULL
 };
 
 static const char *C_KW2[] = {
     "void", "int", "char", "short", "long", "float", "double", "signed",
     "unsigned", "size_t", "ssize_t", "ptrdiff_t", "uint8_t", "uint16_t",
     "uint32_t", "uint64_t", "int8_t", "int16_t", "int32_t", "int64_t",
-    "bool", "FILE", "DIR", "time_t", NULL
+    "bool", "FILE", "DIR", "time_t",
+    "std", "string", "vector", "map", "set", "pair", "array", "unique_ptr",
+    "shared_ptr", "cout", "cin", "cerr", "endl", "String", NULL
 };
 
 static const char *PY_KW1[] = {
